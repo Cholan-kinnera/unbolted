@@ -1,0 +1,13 @@
+html { background: #0b0b0c; color: #f2f0ea; color-scheme: dark; }
+body { margin: 0; font: 15px/1.6 system-ui, -apple-system, 'Segoe UI', sans-serif; -webkit-font-smoothing: antialiased; }
+main { max-width: 620px; margin: 0 auto; padding: clamp(48px, 12vh, 120px) 24px 80px; }
+.back { font-family: 'Times New Roman', serif; font-size: 22px; color: #f2f0ea; text-decoration: none; }
+.back i { color: #37e27d; font-style: normal; }
+h1 { font-family: 'Times New Roman', serif; font-weight: 400; font-size: clamp(44px, 8vw, 72px); line-height: 1; letter-spacing: -0.02em; margin: 48px 0 40px; }
+h2 { font-size: 11px; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: #8d8b85; margin: 0 0 8px; }
+section { padding: 22px 0; border-top: 1px solid rgba(242, 240, 234, 0.1); }
+p { margin: 0; color: #c9c6be; }
+b { color: #f2f0ea; font-weight: 500; }
+a { color: #f2f0ea; text-underline-offset: 3px; text-decoration-color: rgba(242, 240, 234, 0.35); }
+a:hover { text-decoration-color: #37e27d; }
+.note { margin-top: 40px; font-size: 13px; color: #8d8b85; }

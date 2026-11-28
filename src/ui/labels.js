@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { el as h } from './el.js';
 import { partWorldPosition } from '../scene/parts.js';
 
 // HTML labels pinned to 3D parts. Each frame, every visible label's anchor is
@@ -11,9 +12,9 @@ export function createLabels(container) {
     const items = parts
       .filter((p) => p.label && p.explode.some((v) => v !== 0)) // static parts get no label
       .map((part) => {
-        const el = document.createElement('div');
-        el.className = 'label';
-        el.innerHTML = `<span class="dot"></span><span class="line"></span><span class="txt"><b>${part.label}</b><small>${part.spec}</small></span>`;
+        const el = h('div', { class: 'label' },
+          h('span', { class: 'dot' }), h('span', { class: 'line' }),
+          h('span', { class: 'txt' }, h('b', {}, part.label), h('small', {}, part.spec)));
         container.appendChild(el);
         return { part, el, shown: -1, flip: null };
       });
