@@ -37,6 +37,8 @@ src/
     hero / explode / detail / reassemble / helmet / parallax / captions
     story.js                section reveals, count-ups, edition picker,
                             marquee, horizontal cards, reserve form
+  audio/
+    sound.js                synthesised sound effects, ambience, mute
   config/
     parts.js                part map: labels, specs, explode offsets, stops
     finish.js               editions, material fixes, livery, lamps

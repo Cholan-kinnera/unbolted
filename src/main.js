@@ -18,10 +18,12 @@ import { createIntro } from './animations/hero.js';
 import { setupParallax } from './animations/parallax.js';
 import { setupStory } from './animations/story.js';
 import { createLabels } from './ui/labels.js';
+import { initSound, whoosh, rev } from './audio/sound.js';
 import { createPreloader } from './ui/preloader.js';
 import { initCursor } from './ui/cursor.js';
 
 initCursor();
+initSound(document.getElementById('sound-toggle'));
 
 gsap.registerPlugin(ScrollTrigger);
 history.scrollRestoration = 'manual';
@@ -150,6 +152,7 @@ const helmetFocus = new THREE.Vector3(0, HELMET_LIFT + 0.2 * HELMET_SCALE, 0);
 
 // ---------- per-frame update ----------
 const easeOut = (t) => 1 - Math.pow(1 - t, 3);
+let revved = false;
 
 function update(time) {
   // Nothing to draw while the story sections fully cover the canvas.
@@ -162,6 +165,9 @@ function update(time) {
   bikeRig.rotation.y = Math.sin(time * 0.35) * 0.1 * state.heroIdle;
   bikeRig.position.x = -easeOut(state.bikeOut) * 7; // the front faces -X: it rides off forward
   bikeIntro.visible = state.bikeOut < 0.999;
+  // the engine revs as the bike rides off (once per ride-off)
+  if (state.bikeOut > 0.02 && !revved) { revved = true; rev(); }
+  else if (state.bikeOut < 0.005) revved = false;
 
   // Helmet: drops in with a quarter turn, then its own explode.
   const hk = state.helmetIn;
@@ -215,6 +221,11 @@ async function boot() {
     bikeCenter: bike.bikeCenter,
     helmetFocus,
   });
+
+  // sound: an air rush as each 3D scene begins (either scroll direction)
+  for (const el of document.querySelectorAll('[data-section]:not([data-section="hero"])')) {
+    ScrollTrigger.create({ trigger: el, start: 'top 60%', end: 'bottom 60%', onEnter: () => whoosh(), onEnterBack: () => whoosh(0.7) });
+  }
 
   ScrollTrigger.create({
     trigger: '[data-section="detail"]',
