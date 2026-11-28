@@ -466,6 +466,20 @@ for (const tab of document.querySelectorAll('.sr-tabs button')) {
   });
 }
 
+// "More" panel (phones): the less-used tools live behind one button
+const moreBtn = document.getElementById('tool-more');
+const morePanel = document.getElementById('sr-more');
+function setMore(open) {
+  morePanel.classList.toggle('is-open', open);
+  moreBtn.setAttribute('aria-expanded', open);
+}
+moreBtn.addEventListener('click', () => setMore(!morePanel.classList.contains('is-open')));
+morePanel.addEventListener('click', (e) => { if (e.target.closest('#tool-reset, #tool-full')) setMore(false); });
+document.addEventListener('pointerdown', (e) => {
+  if (morePanel.classList.contains('is-open') && !morePanel.contains(e.target) && !moreBtn.contains(e.target)) setMore(false);
+});
+addEventListener('keydown', (e) => { if (e.key === 'Escape') setMore(false); });
+
 // specs drawer
 const specsBox = document.getElementById('sr-specs');
 const specsBtn = document.getElementById('sr-specs-toggle');

@@ -152,7 +152,25 @@ const helmetFocus = new THREE.Vector3(0, HELMET_LIFT + 0.2 * HELMET_SCALE, 0);
 
 // ---------- per-frame update ----------
 const easeOut = (t) => 1 - Math.pow(1 - t, 3);
-let revved = false;
+
+// Sound cues fire from the animated state itself, so they land on the beat
+// you see (scrub smoothing makes the visuals trail the scroll position).
+// Each cue fires once as its value rises past `on`, and re-arms only after
+// the value falls back below `off`.
+function cue(on, off, play) {
+  let armed = true;
+  return (v) => {
+    if (armed && v > on) { armed = false; play(); }
+    else if (!armed && v < off) armed = true;
+  };
+}
+const sfx = {
+  explode: cue(0.04, 0.01, () => whoosh(1)), // parts fly apart
+  rejoin: cue(0.1, 0.02, () => whoosh(0.75)), // ...and come back together
+  rideOff: cue(0.02, 0.005, () => rev({ away: true })), // engine, then out of frame
+  helmet: cue(0.04, 0.01, () => whoosh(0.8)), // the helmet unbolts
+};
+let explodePeak = 0;
 
 function update(time) {
   // Nothing to draw while the story sections fully cover the canvas.
@@ -165,9 +183,12 @@ function update(time) {
   bikeRig.rotation.y = Math.sin(time * 0.35) * 0.1 * state.heroIdle;
   bikeRig.position.x = -easeOut(state.bikeOut) * 7; // the front faces -X: it rides off forward
   bikeIntro.visible = state.bikeOut < 0.999;
-  // the engine revs as the bike rides off (once per ride-off)
-  if (state.bikeOut > 0.02 && !revved) { revved = true; rev(); }
-  else if (state.bikeOut < 0.005) revved = false;
+  // sound cues
+  sfx.explode(state.explode);
+  explodePeak = state.explode > 0.97 ? 1 : state.explode < 0.02 ? 0 : explodePeak;
+  sfx.rejoin(explodePeak ? 1 - state.explode : 0);
+  sfx.rideOff(state.bikeOut);
+  sfx.helmet(state.helmetExplode);
 
   // Helmet: drops in with a quarter turn, then its own explode.
   const hk = state.helmetIn;
@@ -221,11 +242,6 @@ async function boot() {
     bikeCenter: bike.bikeCenter,
     helmetFocus,
   });
-
-  // sound: an air rush as each 3D scene begins (either scroll direction)
-  for (const el of document.querySelectorAll('[data-section]:not([data-section="hero"])')) {
-    ScrollTrigger.create({ trigger: el, start: 'top 60%', end: 'bottom 60%', onEnter: () => whoosh(), onEnterBack: () => whoosh(0.7) });
-  }
 
   ScrollTrigger.create({
     trigger: '[data-section="detail"]',

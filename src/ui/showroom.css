@@ -126,6 +126,9 @@ body.sr { overflow: hidden; height: 100svh; background: #08080a; }
 .sr-tool:hover { color: var(--fg); background: rgba(242, 240, 234, 0.06); }
 .sr-tool.is-on { color: var(--ed-accent, var(--accent)); }
 .sr-tool[hidden] { display: none; }
+/* extra tools: inline on desktop, a panel behind "More" on phones */
+.sr-more { display: contents; }
+.sr-more-btn { display: none; }
 .sr-busy .sr-dock { opacity: 0.6; pointer-events: none; }
 
 .sr-hint {
@@ -139,11 +142,25 @@ body.sr { overflow: hidden; height: 100svh; background: #08080a; }
   .sr-title h1 { font-size: 44px; }
   .sr-specs { top: auto; bottom: 150px; right: 16px; }
   .sr-specs-list { position: absolute; right: 0; bottom: 48px; width: min(320px, 90vw); }
-  .sr-dock { gap: 4px; padding: 6px; max-width: calc(100vw - 20px); overflow-x: auto; scrollbar-width: none; }
-  .sr-tool { min-width: 44px; }
+  .sr-dock { gap: 2px; padding: 5px; max-width: calc(100vw - 20px); }
+  .sr-more-btn { display: flex; }
+  .sr-more-btn[aria-expanded='true'] { color: var(--fg); background: rgba(242, 240, 234, 0.08); }
+  .sr-more {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
+    position: absolute; right: 0; bottom: calc(100% + 10px); width: 228px; padding: 8px; border-radius: 20px;
+    background: rgba(16, 16, 18, 0.97); border: 1px solid rgba(242, 240, 234, 0.1);
+    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+    transform-origin: 85% 100%; transition: opacity 0.25s, transform 0.35s var(--ease), visibility 0.25s;
+  }
+  .sr-more:not(.is-open) { opacity: 0; visibility: hidden; transform: translateY(8px) scale(0.96); pointer-events: none; }
+  .sr-more .sr-tool { min-height: 58px; justify-content: center; }
+  .sr-more .sr-tool span { display: block; }
+  .sr-tool { min-width: 40px; padding: 6px 4px 4px; }
+  .sr-tabs button { padding: 8px 11px; white-space: nowrap; }
+  .sr-swatches { gap: 5px; padding: 0 3px; }
   .sr-tool span { display: none; }
   .sr-sep { display: none; }
-  .sr-swatches .swatch { width: 26px; height: 26px; }
+  .sr-swatches .swatch { width: 24px; height: 24px; }
   .sr-info { top: auto; bottom: 110px; transform: none; left: 16px; right: 16px; width: auto; }
   .sr-hint { bottom: 92px; font-size: 11px; }
   .hs-label { display: none; }
@@ -155,3 +172,10 @@ body.sr { overflow: hidden; height: 100svh; background: #08080a; }
 body.sr { transition: background-color 1.6s var(--ease); }
 body.sr.sr-night { background: #040405; }
 .sr-night .sr-dock { background: rgba(10, 10, 12, 0.72); }
+
+/* small phones (360 px): a little tighter so the whole dock fits */
+@media (max-width: 380px) {
+  .sr-tabs button { padding: 8px 9px; }
+  .sr-swatches { gap: 3px; padding: 0 2px; }
+  .sr-tool { min-width: 38px; }
+}
