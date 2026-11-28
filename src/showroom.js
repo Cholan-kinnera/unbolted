@@ -519,6 +519,7 @@ let lastThr = 0;
 const rideSound = {
   unlock: () => engine.load(),
   engine: {
+    get crankTime() { return engine.crankTime; },
     set(o) {
       if (engine.ready) return engine.set(o);
       const t = performance.now();

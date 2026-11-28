@@ -8,8 +8,9 @@
 //   tick(lit)      indicator relay click (tick when the lamp lights, tock off)
 //   setNight(on)   crossfade the studio bed to a night bed (wind, crickets)
 //   setRoad(on)    swap the studio pad for a faint street bed (distant city hum)
-//   engine         the live engine for Road mode: an AudioWorklet that follows
-//                  rpm, throttle, ignition and the starter in real time
+//   engine         the live engine for Road mode: a recorded cold start and
+//                  idle, handing over to an AudioWorklet that follows rpm,
+//                  throttle and ignition in real time as the revs climb
 //
 // Everything runs through a small shared room reverb and a gentle
 // compressor, so the effects sit in one space instead of buzzing in your ear.
@@ -18,6 +19,7 @@
 // created until then. The choice (on or off) is remembered per visitor;
 // the default is on.
 import workletUrl from './engine-worklet.js?url';
+import coldStartUrl from './h2-cold-start.mp3?url';
 
 const KEY = 'unbolted-sound';
 const LEVEL = 0.85;
@@ -472,10 +474,69 @@ export function chirp(strength = 1) {
 let engineNode = null;
 let engineOut = null;
 let engineLoading = null;
+
+// A recording of a real cold start (h2-cold-start.mp3): the starter motor
+// from 0 s, the catch at 1.10 s, a flare, then a steady cold idle. It plays
+// on START, and its idle loops for as long as the engine idles. A recording
+// can't follow the throttle, so as the revs climb above idle it crossfades
+// into the synthesised engine, and back as they fall.
+const REC = { catch: 1.1, loopA: 7, loopB: 17.5, seam: 0.6, level: 0.42 };
+let recBuf = null;
+let recLoading = null;
+let rec = null; // the playing recording: { src, g }
+const smoothstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+function loadRecording() {
+  recLoading ??= fetch(coldStartUrl)
+    .then((r) => r.arrayBuffer())
+    .then((b) => ctx.decodeAudioData(b))
+    .then((buf) => { recBuf = seamless(buf); return true; })
+    .catch(() => false);
+  return recLoading;
+}
+// Blend the end of the idle loop into the audio just before its start, so
+// jumping from loopB back to loopA has no seam to hear.
+function seamless(buf) {
+  const sr = buf.sampleRate;
+  const A = Math.round(REC.loopA * sr), B = Math.min(Math.round(REC.loopB * sr), buf.length);
+  const X = Math.round(REC.seam * sr);
+  for (let c = 0; c < buf.numberOfChannels; c++) {
+    const d = buf.getChannelData(c);
+    for (let i = 0; i < X; i++) {
+      const k = (i / X) * Math.PI / 2; // equal-power
+      d[B - X + i] = d[B - X + i] * Math.cos(k) + d[A - X + i] * Math.sin(k);
+    }
+  }
+  REC.loopB = B / sr;
+  return buf;
+}
+function startRecording() {
+  const src = ctx.createBufferSource();
+  src.buffer = recBuf;
+  src.loop = true;
+  src.loopStart = REC.loopA;
+  src.loopEnd = REC.loopB;
+  const g = gain(REC.level, null);
+  send(g, 1, 0.1);
+  src.connect(g);
+  src.start();
+  rec = { src, g };
+}
+function stopRecording() {
+  const t = now();
+  rec.g.gain.cancelScheduledValues(t);
+  rec.g.gain.setTargetAtTime(0, t, 0.12);
+  rec.src.stop(t + 0.9);
+  rec = null;
+}
+
 export const engine = {
   get ready() { return !!engineNode && ready(); },
+  // how long the starter should crank: the recording's, when it will play
+  get crankTime() { return recBuf && ready() ? REC.catch : 0.85; },
   // load the worklet; resolves true when the engine can play
   async load() {
+    if (ctx) loadRecording();
     if (engineNode) return true;
     if (!ctx || !ctx.audioWorklet) return false;
     engineLoading ??= ctx.audioWorklet.addModule(workletUrl).then(() => {
@@ -490,16 +551,25 @@ export const engine = {
     return engineLoading;
   },
   // rpm, throttle 0..1, fire (combustion) 0/1, starter 0/1
-  set({ rpm = 0, throttle = 0, fire = 0, starter = 0, cold = 0 }) {
+  set({ rpm = 0, throttle = 0, fire = 0, starter = 0, cold = 0, phase = 'off', over = 0 }) {
     if (!engineNode) return;
     const t = now();
+    if (phase === 'cranking' && !rec && recBuf && ready()) startRecording();
+    if ((phase === 'stopping' || phase === 'off') && rec) stopRecording();
+    let recMix = 0;
+    if (rec) {
+      recMix = 1 - smoothstep(250, 1400, over);
+      rec.g.gain.setTargetAtTime(REC.level * recMix, t, 0.04);
+      // a touch higher as the revs lift off idle, to meet the synth halfway
+      rec.src.playbackRate.setTargetAtTime(1 + Math.min(over, 1500) / 1500 * 0.3, t, 0.05);
+    }
     const P = engineNode.parameters;
     P.get('rpm').setTargetAtTime(rpm, t, 0.02);
     P.get('throttle').setTargetAtTime(throttle, t, 0.03);
     P.get('fire').setValueAtTime(fire, t);
     P.get('starter').setTargetAtTime(starter, t, 0.04);
     P.get('cold').setTargetAtTime(cold, t, 0.2);
-    const level = rpm > 30 || starter > 0 ? 0.75 : 0;
+    const level = (rpm > 30 || starter > 0 ? 0.75 : 0) * (1 - recMix);
     engineOut.gain.setTargetAtTime(level, t, level ? 0.05 : 0.25);
   },
 };

@@ -48,11 +48,12 @@ rendered product images.
   a live engine that revs to an 11,500 rpm limiter, and exhaust smoke
 
 **Sound design**
-- Synthesised live in the browser: no audio files
+- Synthesised live in the browser, apart from one recording: a real
+  Ninja H2 cold start for Road mode
 - A soft studio pad, air sweeps as the bike and helmet unbolt, and an
   inline-four rev that pans away as the bike rides off
-- In Road mode, a live engine on the audio thread: starter motor, a high
-  cold-start idle that settles as it warms, the supercharger whistle, the
+- In Road mode, the recorded cold start (starter, catch, idle) hands over to
+  a live engine on the audio thread as you open the throttle: the supercharger whistle, the
   limiter's stutter and pops, and a chirp when the throttle snaps shut;
   the street around it stays almost silent, so the engine leads
 - Night ambience of wind and crickets, and a mute toggle in the navigation

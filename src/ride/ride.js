@@ -212,6 +212,7 @@ export function createRide({ mount, sound, actions, reduced = false }) {
     state.throttle += (want - state.throttle) * Math.min(1, dt * (want > state.throttle ? 9 : 14));
     const thr = state.throttle;
     let fire = 0, starter = 0;
+    let base = 0; // what the engine would run at with the throttle shut
 
     if (state.phase === 'off') {
       state.rpm = Math.max(0, state.rpm - 3000 * dt);
@@ -219,7 +220,8 @@ export function createRide({ mount, sound, actions, reduced = false }) {
     } else if (state.phase === 'cranking') {
       starter = 1;
       state.rpm += (CRANK - state.rpm) * Math.min(1, dt * 6);
-      if (phaseT > 0.85) {
+      // as long as the recorded starter runs, when there is one
+      if (phaseT > (sound.engine.crankTime ?? 0.85)) {
         state.phase = 'running';
         phaseT = 0;
         actions.puff(1 + cold * 0.6);
@@ -230,7 +232,8 @@ export function createRide({ mount, sound, actions, reduced = false }) {
       // that settles toward 1,150 as the engine warms
       cold = Math.max(0, cold - dt / 20);
       const flare = (1000 + 1200 * cold) * Math.exp(-phaseT * 2.4) * Math.min(1, phaseT / 0.12);
-      const target = IDLE + 750 * cold + flare + thr * (LIMIT + 500 - IDLE);
+      base = IDLE + 750 * cold + flare;
+      const target = base + thr * (LIMIT + 500 - IDLE);
       if (state.cut > 0) {
         state.cut -= dt;
         state.rpm -= 5200 * dt;
@@ -264,7 +267,10 @@ export function createRide({ mount, sound, actions, reduced = false }) {
     prevThr = thr;
     const lump = state.phase === 'running' && thr < 0.05 ? Math.sin(t * 7.3) * 18 + Math.sin(t * 2.1) * 24 : 0;
     const rpm = Math.max(0, state.rpm + lump);
-    sound.engine.set({ rpm, throttle: thr, fire, starter, cold });
+    // `over`: how far the revs are above idle; the recorded idle hands over
+    // to the synthesised engine as it climbs
+    const over = state.phase === 'running' ? Math.max(0, rpm - base) : 0;
+    sound.engine.set({ rpm, throttle: thr, fire, starter, cold, phase: state.phase, over });
 
     // the bike rocks against the crank's torque on a blip, then settles
     const accel = (rpm - lastRpm) / Math.max(dt, 1e-3) / 20000;

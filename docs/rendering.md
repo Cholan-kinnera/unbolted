@@ -192,9 +192,9 @@ for it.
 
 ## Sound
 
-`src/audio/sound.js` synthesises every sound with the Web Audio API, so
-there are no audio files to download or license and nothing extra for the
-security policy to allow.
+`src/audio/sound.js` synthesises almost every sound with the Web Audio API.
+The one recording is Road mode's cold start (`src/audio/h2-cold-start.mp3`,
+359 KB, same-origin, fetched only when Road mode opens).
 
 | Sound | When | How it is made |
 |---|---|---|
@@ -203,7 +203,8 @@ security policy to allow.
 | Engine rev | the bike rides off (it pans away to the left and fades); night mode switches on | rendered once, sample by sample: an inline four's exhaust pulses (rpm ÷ 30 a second, the four cylinders slightly unequal) ringing through four pipe resonances (92 Hz–1.5 kHz), a faint supercharger whine, soft saturation; idle 1,150 rpm → 5,200 rpm → settle |
 | Indicator relay | each blinker on and off | a short band-passed click and a small resonant tone, higher for on than off |
 | Night ambience | night mode | wind (band-passed noise with slow gusts) and two warbling crickets, scheduled as groups of three or four chirps |
-| Live engine | Road mode | an `AudioWorkletProcessor` (`src/audio/engine-worklet.js`) running the same exhaust-pulse model continuously from `rpm`, `throttle`, `fire`, `starter` and `cold` parameters: starter-motor whine while cranking, uneven firing when cold, a supercharger whistle that climbs with load, compression pulses and pops when the limiter cuts |
+| Cold start | Road mode, START | a recording of a real cold start: the starter (the on-screen crank lasts as long as it does, 1.1 s), the catch and flare, then the idle, looped with an equal-power crossfade across its seam. As the revs climb above idle it crossfades into the live engine and back as they fall; its playback rate lifts slightly to meet the synth. If it can't load, the synthesised starter and idle play instead |
+| Live engine | Road mode, above idle | an `AudioWorkletProcessor` (`src/audio/engine-worklet.js`) running the same exhaust-pulse model continuously from `rpm`, `throttle`, `fire`, `starter` and `cold` parameters: starter-motor whine while cranking, uneven firing when cold, a supercharger whistle that climbs with load, compression pulses and pops when the limiter cuts |
 | Supercharger chirp | Road mode, throttle snapped shut from high revs | a falling 3.9 → 1.5 kHz tone with a rush of band-passed air |
 | Street ambience | Road mode | only a faint low hum of the distant city (low-passed noise with a slow drift), and quiet crickets at night, so the engine is what you hear |
 
