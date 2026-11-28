@@ -18,7 +18,7 @@ export function createRenderer(canvas) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   renderer.shadowMap.enabled = !isMobile;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap; // soft (filtered) in current three; PCFSoft was removed
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(isMobile ? 42 : 32, window.innerWidth / window.innerHeight, 0.05, 50);
