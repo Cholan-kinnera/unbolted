@@ -24,6 +24,6 @@ convert_one() {
 
 blender -b -P scripts/blender/render_cards.py -- "$TMP" "$@" |
   while IFS= read -r line; do
-    [[ $line == RENDERED\ * ]] && convert_one "${line#RENDERED }"
+    if [[ $line == RENDERED\ * ]]; then convert_one "${line#RENDERED }"; fi
   done
 ls -la public/images
