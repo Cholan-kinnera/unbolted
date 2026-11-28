@@ -169,7 +169,12 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0
 @keyframes eq { 0% { height: 2px; } 100% { height: 12px; } }
 @keyframes armed { 50% { opacity: 0.35; } }
 @media (prefers-reduced-motion: reduce) { .sound-btn.is-on .eq i { animation: none; height: 8px; } }
-@media (max-width: 767px) { .sound-txt { display: none; } }
+@media (max-width: 767px) {
+  .sound-txt { display: none; }
+  /* a full 44 px tap target without changing the look */
+  .sound-btn { min-width: 44px; min-height: 44px; justify-content: center; margin: -10px -8px; }
+  .nav-right { gap: 8px; }
+}
 
 /* split headings: words rise out of a mask */
 [data-split] .w { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: 0.08em; margin-bottom: -0.08em; }
