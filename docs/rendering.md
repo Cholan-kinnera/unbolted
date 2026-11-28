@@ -1,0 +1,162 @@
+# Runtime rendering
+
+How the browser loads the models and draws them every frame, on both pages.
+
+## Scene setup
+
+| Piece | File | Details |
+|---|---|---|
+| Renderer | `src/scene/renderer.js` | WebGL, transparent canvas, ACES filmic tone mapping, sRGB output, pixel ratio capped at 2 (1.5 on mobile), PCF shadows on desktop |
+| Lighting | `src/scene/environment.js` | three's procedural `RoomEnvironment` prefiltered into an environment map (no HDRI download), one shadow-casting key light, a cool rim light from behind, and a ground plane that only shows shadows |
+| Loading | `src/scene/loader.js` | one shared `GLTFLoader` + `DRACOLoader`, with byte-level progress for the preloader |
+
+The canvas is transparent and fixed behind the page, so the CSS gradient and
+the giant background word show through it.
+
+## From GLB to animatable parts
+
+`buildParts(root, partMap)` in `src/scene/parts.js`:
+
+1. Finds every top-level `PART_<id>` object. A part with several materials
+   loads as a group of meshes, so only the top level is kept.
+2. Matches each to its entry in `src/config/parts.js` (label, spec, explode
+   offset, stagger delay, whether it spins).
+3. Turns on shadows and **clones every material**. The source shares
+   materials between parts; cloning lets the hover highlight tint one part.
+4. Stores the rest position, so the explode is always computed from it and
+   never drifts.
+
+`groundAndCenter` then puts the model's lowest point on y = 0 and centres it.
+
+Before the first frame, `renderer.compileAsync` compiles every shader and
+`initTexture` uploads every texture, so no frame hitches mid-scroll. On the
+scroll page the helmet is fetched when the detail section comes into view;
+in the showroom it loads in the background a few seconds after the bike.
+
+## Materials
+
+`src/config/finish.js` corrects the source materials and applies the paint.
+
+- **Fixes.** The source marks tyres and black plastics as perfect mirrors
+  (metallic 1, roughness 0), which turns them white under studio light.
+  `FIXES` sets realistic metalness, roughness and clear coat per material.
+- **Decals.** `UB_*` decal materials are drawn transparent with a polygon
+  offset, so they always sit on top of the paint instead of flickering
+  against it.
+- **Editions.** Four finishes, each with an upper colour, lower colour,
+  pinstripe colour, metalness and frame colour. Switching animates the
+  colours.
+
+### Livery shader
+
+Each edition is two-tone: the upper paint fades into a darker lower colour
+under a pinstripe that rises towards the tail.
+
+The split is a plane through the assembled bike, `LIVERY_PLANE = [-0.1, 1.0,
+0.0, -0.6]`. At load, the signed distance of every paint vertex from that
+plane is **baked into a vertex attribute** (`livery`). Because the value is
+stored per vertex rather than computed from world position each frame, the
+paint stays on the panels when the bike comes apart.
+
+The standard material is extended with `onBeforeCompile`:
+
+```glsl
+float v = vLivery, aa = fwidth(v) * 1.2;
+diffuseColor.rgb = mix(uLower, diffuseColor.rgb, smoothstep(-0.14, -0.004, v));
+float s1 = 1.0 - smoothstep(0.0022 - aa, 0.0022 + aa, abs(v));          // main stripe
+float s2 = 1.0 - smoothstep(0.0009 - aa, 0.0009 + aa, abs(v + 0.012));  // hairline
+diffuseColor.rgb = mix(diffuseColor.rgb, uStripe, max(s1, s2 * 0.85));
+```
+
+`fwidth` keeps the stripes antialiased at any zoom. The Blender product
+renders build the same plane with shader nodes, so photos and the live model
+match.
+
+## The explode
+
+`applyExplode(parts, explode)` turns one number, `explode` (0 to 1), into
+every part's position:
+
+```
+local    = clamp((explode − delay × 0.65) / 0.35, 0, 1)
+position = rest + offset × easeOutCubic(local)
+```
+
+Each part travels during its own 35 % window of the range, starting at its
+`delay`. Early parts (wheels) lead and later ones (engine) follow, which
+reads as the bike being unbolted in sequence. Wheels also rotate with the
+same value.
+
+## Scroll page: one timeline, plain numbers
+
+`src/animations/timeline.js` builds a single GSAP timeline scrubbed by the
+whole page through ScrollTrigger, with Lenis for smooth scrolling.
+
+- **1 unit of timeline = 1 screen of scrolling.** Section lengths are set in
+  screen heights (`hero 1.2, explode 4.5, detail 3.6, reassemble 2, helmet
+  4.5` on desktop). The empty spacer `<div>`s get exactly those heights.
+- **The timeline only tweens plain numbers** in
+  `src/animations/state.js`: camera orbit angles, explode amount, wheel
+  spin, label visibility, helmet entry and explode. It never touches three.js
+  objects.
+- **The render loop** (`update()` in `src/main.js`) reads those numbers
+  every frame and sets the camera and parts from them.
+
+Every frame is therefore a pure function of the scroll position, which is
+why scrubbing backwards is always exact.
+
+## Labels and hover
+
+- **Labels** (`src/ui/labels.js`) are HTML. Each frame, every visible
+  label's part centre is projected to screen space and written as a CSS
+  transform, so nothing triggers layout. A label appears once its part has
+  travelled most of its distance.
+- **Hover** (`src/scene/picking.js`) raycasts at most once per frame, not on
+  every mouse move, and pulses a green emissive tint on the part under the
+  cursor. Touch devices skip it.
+
+## Showroom
+
+`src/showroom.js` reuses the same loader, parts, materials and explode, with
+`OrbitControls` (damped, no pan, can't go below the podium) instead of a
+scroll timeline. Hotspots fly the camera to a part, and the Unbolt button
+tweens `explode` from 0 to 1. When exploded parts would sink into the
+podium, the whole model lifts by the overlap and the camera rises with it.
+
+### Lights
+
+The lamp materials made in the pipeline (`UB_HeadLED`, `UB_TailLens`,
+`UB_Blinker*`) are found by name.
+
+- **Hazards** (`setBlinkers`) flash both blinker materials every 340 ms.
+  While lit they skip tone mapping, so they read as light, not paint.
+- **Night mode** (`src/scene/nightRig.js`, `?mode=night`) fades the studio
+  lights down and brings up real light sources. All of them exist from the
+  start at zero intensity, so turning night on never recompiles a shader.
+
+| Source | Type | Behaviour |
+|---|---|---|
+| Headlight | `SpotLight` with a shadow map | throws a beam across the floor; the front wheel and fender cast shadows |
+| Headlight beam | additive cone mesh | visible light shaft: brightest at the lamp, fading along its length and towards its edges |
+| Tail light | `SpotLight` with a shadow map | aimed backwards and down |
+| Blinkers ×4 | `SpotLight` each | sit just outside each lens and aim where it faces |
+
+Every lamp uses inverse-square falloff and is attached to the part that
+carries it, so it travels with that part when the bike comes apart. The
+lamp glass doesn't cast shadows, so it can't block its own light.
+
+**Bloom.** Bloom is an `EffectComposer` with `UnrealBloomPass`. It is
+created the first time night mode is switched on, and only used while night
+is up, so the day view costs nothing extra. Its threshold is low enough for
+saturated red and amber, which are much less bright than white, to glow.
+
+## Performance
+
+- Pixel ratio capped at 2 (1.5 on mobile).
+- **Mobile** (under 768 px wide or a coarse pointer) gets no shadows, a
+  shorter timeline with one detail stop, and no hover or cursor parallax.
+- Raycasting runs once per frame at most. Labels write only transforms.
+- Shaders and textures are warmed before first draw.
+- On `pagehide`, every geometry, material, texture and the renderer are
+  disposed.
+- Desktop holds about 60 fps through the whole scroll.
