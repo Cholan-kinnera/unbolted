@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Walk around the Unbolted H1 in 360°. Spin it, take it apart and try every finish." />
+    <meta name="theme-color" content="#08080a" />
+    <meta name="author" content="Cholan" />
+    <title>Showroom · Unbolted H1 in 360°</title>
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Unbolted H1 · 3D showroom" />
+    <meta property="og:description" content="Spin it, take it apart and try every finish." />
+    <meta property="og:image" content="/images/og.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/png" href="/brand/favicon-64.png" />
+    <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" />
+  </head>
+  <body class="sr loading">
+    <div id="preloader" aria-live="polite">
+      <div class="pl-inner">
+        <div class="pl-mark">Showroom <span>360°</span></div>
+        <div class="pl-bar"><span id="pl-fill"></span></div>
+        <div class="pl-pct"><span id="pl-pct">0</span>%</div>
+      </div>
+    </div>
+
+    <div class="sr-bg" aria-hidden="true"><div class="sr-spot"></div><div class="sr-word" id="sr-word">H1</div></div>
+    <canvas id="webgl" aria-label="Interactive 3D model. Drag to rotate, scroll to zoom."></canvas>
+    <div id="hotspots"></div>
+
+    <header class="nav">
+      <a class="brand" href="/">Unbolted<i>.</i></a>
+      <nav>
+        <a href="/#explode">Engineering</a>
+        <a href="/#editions">Editions</a>
+        <a href="/#performance">Performance</a>
+        <a href="/showroom.html" aria-current="page">Showroom <sup>360°</sup></a>
+      </nav>
+      <a class="nav-cta" href="/#reserve">Reserve</a>
+    </header>
+
+    <!-- Title block -->
+    <section class="sr-title">
+      <p class="eyebrow">Showroom · 360°</p>
+      <h1 id="sr-name">Unbolted <em>H1</em></h1>
+      <div class="sr-edition" id="sr-edition">
+        <span class="sr-ed-name" id="sr-ed-name">Carbon Black</span>
+        <span class="sr-ed-price">From <b id="sr-ed-price">$31,900</b></span>
+      </div>
+    </section>
+
+    <!-- Specs -->
+    <aside class="sr-specs" id="sr-specs" aria-label="Specifications">
+      <button class="sr-specs-toggle" id="sr-specs-toggle" aria-expanded="false">Specs <span>+</span></button>
+      <dl class="sr-specs-list" id="sr-specs-list"></dl>
+    </aside>
+
+    <!-- Info card for a hotspot -->
+    <div class="sr-info" id="sr-info" role="dialog" aria-live="polite" hidden>
+      <span class="sr-info-num" id="sr-info-num">01</span>
+      <h3 id="sr-info-title"></h3>
+      <p id="sr-info-text"></p>
+      <button class="sr-info-close" id="sr-info-close" aria-label="Close and return to the full view">&times;</button>
+    </div>
+
+    <!-- Dock -->
+    <div class="sr-dock" role="toolbar" aria-label="Showroom controls">
+      <div class="sr-tabs" role="tablist" aria-label="Model">
+        <button role="tab" class="is-active" aria-selected="true" data-model="bike">H1</button>
+        <button role="tab" aria-selected="false" data-model="helmet">MX-1</button>
+      </div>
+      <span class="sr-sep"></span>
+      <div class="swatches sr-swatches" id="sr-swatches" role="radiogroup" aria-label="Paint finish"></div>
+      <span class="sr-sep sr-sep-sw"></span>
+      <button class="sr-tool" id="tool-explode" aria-pressed="false" title="Take it apart">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /><rect x="9" y="9" width="6" height="6" rx="1" /></svg>
+        <span>Unbolt</span>
+      </button>
+      <button class="sr-tool is-on" id="tool-hotspots" aria-pressed="true" title="Show hotspots">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" /><circle cx="12" cy="12" r="8" /></svg>
+        <span>Hotspots</span>
+      </button>
+      <button class="sr-tool is-on" id="tool-spin" aria-pressed="true" title="Auto-rotate">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5" /></svg>
+        <span>Spin</span>
+      </button>
+      <button class="sr-tool" id="tool-lights" aria-pressed="false" title="Hazard lights">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 3 19h18L12 4z" /><path d="M12 9.5 8 16.5h8l-4-7z" /></svg>
+        <span>Hazards</span>
+      </button>
+      <button class="sr-tool" id="tool-reset" title="Reset view">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4M17 12h4M12 3v4M12 17v4" /><circle cx="12" cy="12" r="4" /></svg>
+        <span>Reset</span>
+      </button>
+      <button class="sr-tool" id="tool-full" title="Fullscreen">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" /></svg>
+        <span>Full</span>
+      </button>
+    </div>
+
+    <p class="sr-hint" id="sr-hint">Drag to rotate · Scroll to zoom · Tap a <i></i> to learn more</p>
+
+    <script type="module" src="/src/showroom.js"></script>
+  </body>
+</html>

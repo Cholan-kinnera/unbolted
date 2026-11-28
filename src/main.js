@@ -1,3 +1,4 @@
+import './ui/fonts.js';
 import './ui/sections.css';
 import * as THREE from 'three';
 import gsap from 'gsap';
@@ -10,12 +11,17 @@ import { createLoader, createPreloadManager, loadGLB } from './scene/loader.js';
 import { buildParts, applyExplode, groundAndCenter, partWorldPosition } from './scene/parts.js';
 import { createPicker } from './scene/picking.js';
 import { BIKE_PARTS, HELMET_PARTS, DETAIL_STOPS } from './config/parts.js';
+import { fixBikeMaterials, fixDecals, applyEdition, EDITIONS } from './config/finish.js';
 import { state } from './animations/state.js';
 import { buildTimeline } from './animations/timeline.js';
-import { playIntro } from './animations/hero.js';
+import { createIntro } from './animations/hero.js';
 import { setupParallax } from './animations/parallax.js';
+import { setupStory } from './animations/story.js';
 import { createLabels } from './ui/labels.js';
 import { createPreloader } from './ui/preloader.js';
+import { initCursor } from './ui/cursor.js';
+
+initCursor();
 
 gsap.registerPlugin(ScrollTrigger);
 history.scrollRestoration = 'manual';
@@ -68,6 +74,7 @@ const picker = createPicker(camera, canvas, (part) => (hoveredId = part ? part.i
 let bikeParts = [];
 let helmetParts = [];
 let wheels = [];
+let story = null;
 
 // ---------- loading ----------
 const preloader = createPreloader();
@@ -77,7 +84,9 @@ const loader = createLoader(manager);
 async function loadBike() {
   const gltf = await loadGLB(loader, '/models/h2.glb', (p) => preloader.set(p * 0.95));
   const model = gltf.scene;
+  fixBikeMaterials(model);
   bikeParts = buildParts(model, BIKE_PARTS);
+  applyEdition(model, EDITIONS[0]); // Carbon Black
   groundAndCenter(model);
   await warmUp(model);
   bikeRig.add(model);
@@ -122,6 +131,7 @@ function loadHelmet() {
   if (helmetPromise) return helmetPromise;
   helmetPromise = loadGLB(createLoader(), '/models/helmet.glb').then(async (gltf) => {
     const model = gltf.scene;
+    fixDecals(model);
     helmetParts = buildParts(model, HELMET_PARTS);
     groundAndCenter(model);
     model.position.y += HELMET_LIFT / HELMET_SCALE;
@@ -142,6 +152,9 @@ const helmetFocus = new THREE.Vector3(0, HELMET_LIFT + 0.2 * HELMET_SCALE, 0);
 const easeOut = (t) => 1 - Math.pow(1 - t, 3);
 
 function update(time) {
+  // Nothing to draw while the story sections fully cover the canvas.
+  if (story && !story.isSceneVisible()) return;
+
   // Bike: explode, spinning wheels, idle drift in the hero, ride-off.
   applyExplode(bikeParts, state.explode);
   const rideSpin = state.bikeOut * 24;
@@ -210,12 +223,13 @@ async function boot() {
     onEnter: loadHelmet,
   });
 
+  story = setupStory({ mobile: isMobile, reducedMotion });
   setupParallax(stage, { strength: isMobile ? 0 : 0.07 });
+  const intro = createIntro(bikeIntro); // sets the opening state now
   gsap.ticker.add((time) => update(time));
   update(0); // render once behind the preloader so the first frame is ready
 
-  await preloader.done();
-  playIntro(bikeIntro);
+  await preloader.done({ onReveal: () => intro.play() });
   lenis?.start();
   ScrollTrigger.refresh();
 }

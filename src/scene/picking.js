@@ -26,6 +26,7 @@ export function createPicker(camera, canvas, onChange) {
     for (const mesh of part.meshes) {
       for (const m of [].concat(mesh.material)) {
         if (!m.emissive) continue;
+        m.userData.glow ??= 0; // gsap can only tween a property that exists
         gsap.to(m.userData, {
           glow: on ? 1 : 0,
           duration: on ? 0.25 : 0.5,
