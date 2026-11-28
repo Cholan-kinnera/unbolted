@@ -9,6 +9,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { createNightRig } from './scene/nightRig.js';
+import { initSound, whoosh, rev, tick as relayTick, setNight as soundNight } from './audio/sound.js';
 import gsap from 'gsap';
 
 import { createRenderer, isMobile } from './scene/renderer.js';
@@ -21,6 +22,7 @@ import { createPreloader } from './ui/preloader.js';
 import { initCursor } from './ui/cursor.js';
 
 initCursor();
+initSound(document.getElementById('sound-toggle'));
 
 // 360° showroom: the bike (or helmet) on a lit podium. Orbit controls with
 // damping and idle auto-rotate, paint editions, an animated "unbolt" (explode)
@@ -159,7 +161,7 @@ async function loadModel(kind, onProgress) {
   models[kind] = { holder, root, parts };
   if (kind === 'bike') {
     const rig = createNightRig(root, parts, { shadows: !isMobile });
-    root.userData.onBlink = (lit) => rig.setBlink(lit);
+    root.userData.onBlink = (lit) => { rig.setBlink(lit); relayTick(lit); };
     models[kind].rig = rig;
   }
   return models[kind];
@@ -182,6 +184,7 @@ async function show(kind) {
   closeInfo();
   if (explode.v > 0) setExplode(false, true);
   const m = await loadModel(kind);
+  if (current) whoosh(0.8);
   current = kind;
   stage.clear();
   stage.add(m.holder);
@@ -245,6 +248,7 @@ function updateEditionText() {
 // ---------- explode ----------
 const explodeBtn = document.getElementById('tool-explode');
 function setExplode(on, instant = false) {
+  if (!instant) whoosh(on ? 1 : 0.7);
   explodeBtn.classList.toggle('is-on', on);
   explodeBtn.setAttribute('aria-pressed', on);
   gsap.to(explode, { v: on ? 1 : 0, duration: instant ? 0 : on ? 2.2 : 1.6, ease: on ? 'power2.inOut' : 'power3.inOut', overwrite: true });
@@ -410,6 +414,8 @@ function setNight(on, { instant = false } = {}) {
   nightBtn.classList.toggle('is-on', on);
   nightBtn.setAttribute('aria-pressed', on);
   setParam('mode', on ? 'night' : null);
+  soundNight(on);
+  if (on && !instant) setTimeout(rev, 900); // the headlight comes on with the engine
   gsap.to(night, { v: on ? 1 : 0, duration: instant ? 0 : on ? 2.4 : 1.6, ease: on ? 'power2.inOut' : 'power2.out', overwrite: true });
 }
 nightBtn.addEventListener('click', () => setNight(!nightOn));

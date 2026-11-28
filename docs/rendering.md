@@ -150,6 +150,26 @@ created the first time night mode is switched on, and only used while night
 is up, so the day view costs nothing extra. Its threshold is low enough for
 saturated red and amber, which are much less bright than white, to glow.
 
+## Sound
+
+`src/audio/sound.js` synthesises every sound with the Web Audio API, so
+there are no audio files to download or license and nothing extra for the
+security policy to allow.
+
+| Sound | When | How it is made |
+|---|---|---|
+| Studio ambience | always, quietly | an open fifth (A2, E3) of sine waves under a slowly breathing low-pass filter, with low air noise |
+| Whoosh | each 3D scene of the scroll story begins; Unbolt; switching bike and helmet | brown noise through a band-pass filter swept 240 Hz → 1.9 kHz → 380 Hz, panned across |
+| Engine rev | the bike rides off; night mode switches on | inline-four: sawtooth and square oscillators at the firing rate (rpm ÷ 30) through soft clipping and a low-pass filter, plus exhaust rasp pulsed at the firing rate; idle 1,150 rpm → 4,600 rpm → settle |
+| Indicator relay | each blinker on and off | a short band-passed click and a small resonant tone, higher for on than off |
+| Night ambience | night mode | wind (band-passed noise with slow gusts) and two crickets, scheduled as groups of three or four chirps |
+
+Browsers only allow audio after a click, tap or key press, so the audio
+graph is created on the first one. Until then the Sound button pulses. The
+mute choice is stored in `localStorage` (`unbolted-sound`), audio pauses
+while the tab is hidden, and a muted page suspends the audio context
+completely.
+
 ## Performance
 
 - Pixel ratio capped at 2 (1.5 on mobile).

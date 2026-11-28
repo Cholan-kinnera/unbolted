@@ -39,9 +39,16 @@ rendered product images.
 - Orbit, zoom and auto-rotate on a lit podium
 - Four live paint finishes with a two-tone livery and pinstripe
 - Animated Unbolt, feature hotspots, specifications panel, fullscreen
-- Working hazard lights
+- Working hazard lights, with the click of the indicator relay
 - **Night mode:** studio lights down, a real headlight beam with shadows,
   tail light and blinkers that light only what they face, and bloom
+
+**Sound design**
+- Synthesised live in the browser: no audio files
+- A calm studio ambience, an air rush as each scene begins, and an engine
+  rev as the bike rides off
+- Night ambience of wind and crickets, and a mute toggle in the navigation
+  that is remembered per visitor
 
 **Engineering**
 - About 60 fps on desktop, with a lighter mobile profile
@@ -54,6 +61,7 @@ rendered product images.
 | Layer | Choice |
 |---|---|
 | Rendering | [three.js](https://threejs.org) (WebGL), custom shader extensions, `UnrealBloomPass` |
+| Audio | Web Audio API, synthesised in real time |
 | Motion | [GSAP](https://gsap.com) with ScrollTrigger, [Lenis](https://lenis.darkroom.engineering) smooth scroll |
 | Build | [Vite](https://vite.dev), vanilla JavaScript modules |
 | 3D pipeline | [Blender](https://www.blender.org) (headless Python), [gltf-transform](https://gltf-transform.dev), Draco, WebP |
@@ -118,7 +126,7 @@ npm run render:images    # re-render the product images (Blender + ImageMagick)
 |---|---|
 | [Architecture](docs/architecture.md) | Pages, source layout, boot sequence, design rules |
 | [3D asset pipeline](docs/3d-pipeline.md) | How the raw meshes become part-separated, rebranded, compressed models |
-| [Runtime rendering](docs/rendering.md) | Materials, livery shader, explode, scroll timeline, labels, showroom lighting and night mode |
+| [Runtime rendering](docs/rendering.md) | Materials, livery shader, explode, scroll timeline, labels, showroom lighting, night mode and sound |
 | [Product images](docs/product-images.md) | Blender Cycles shots, lighting looks, keeping renders and the live model in step |
 | [Operations](docs/operations.md) | Environments, release checklist, Vercel configuration, security |
 
