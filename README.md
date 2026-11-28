@@ -1,6 +1,10 @@
 # Unbolted H1
 
-A cinematic, scroll-driven launch site for the **Unbolted H1**, a fictional supercharged hyperbike, and its matching **MX-1** helmet. It has two pages:
+A cinematic, scroll-driven launch site for the **Unbolted H1**, a fictional supercharged hyperbike, and its matching **MX-1** helmet.
+
+**Live:** [unbolted.vercel.app](https://unbolted.vercel.app) · [360° showroom](https://unbolted.vercel.app/showroom) · [night mode](https://unbolted.vercel.app/showroom?mode=night)
+
+It has two pages:
 
 - **`/` The launch story.**
   - A letterboxed hero with a live 3D model.
@@ -88,6 +92,8 @@ The helmet is lazy-loaded when you reach the detail section. Both models have th
 
 ## Deploying to Vercel (free)
 
+The site is live at https://unbolted.vercel.app and redeploys on every push to `main`. To set it up again from scratch:
+
 1. Push the repo to GitHub.
 2. In Vercel, choose **Add New → Project** and import the repo. Vercel detects Vite automatically:
    - Build command: `npm run build`
@@ -155,7 +161,7 @@ places it is published from:
   - **To rebuild after changing these:** run `npm run models:parts`, then `./scripts/optimize.sh`, then `./scripts/render-cards.sh`.
 - **Brand mark:** the wordmark set in Instrument Serif with a green full stop ("Unbolted."). The favicon and touch icon in `public/brand/` are the "U." monogram.
 
-Before going live, change `og:image` in `index.html` to an absolute URL on your domain, because social sites ignore relative ones.
+The social preview (`og:image`, `og:url`, `canonical`) points at `https://unbolted.vercel.app`. If the site moves to another domain, update those tags in `index.html` and `showroom.html`.
 
 ## Licence
 
