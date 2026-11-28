@@ -135,6 +135,14 @@ async function loadModel(kind, onProgress) {
   else fixDecals(root);
   const parts = buildParts(root, kind === 'bike' ? BIKE_PARTS : HELMET_PARTS);
   groundAndCenter(root);
+  // How far the exploded model would sink below the turntable (the helmet's
+  // padding drops down): lift the model by that much as it comes apart.
+  applyExplode(parts, 1);
+  root.updateMatrixWorld(true);
+  const sink = Math.max(0, -new THREE.Box3().setFromObject(root).min.y);
+  applyExplode(parts, 0);
+  root.userData.ground = root.position.y;
+  root.userData.explodeLift = sink > 0 ? sink + 0.01 : 0;
   const holder = new THREE.Group();
   holder.add(root);
   if (kind === 'helmet') {
@@ -147,10 +155,14 @@ async function loadModel(kind, onProgress) {
   return models[kind];
 }
 
+let camShiftTween = null;
 function setCamera(kind, { instant = false } = {}) {
+  // back to the home view: any explode lift of the view is undone by this
+  camShiftTween?.kill();
+  for (const m of Object.values(models)) if (m) m.camShift = 0;
   const h = HOME[kind];
   const dur = instant ? 0 : 1.4;
-  gsap.to(camera.position, { x: h.pos[0], y: h.pos[1], z: h.pos[2], duration: dur, ease: 'power3.inOut' });
+  gsap.to(camera.position, { x: h.pos[0], y: h.pos[1], z: h.pos[2], duration: dur, ease: 'power3.inOut', overwrite: 'auto' });
   gsap.to(controls.target, { x: h.target[0], y: h.target[1], z: h.target[2], duration: dur, ease: 'power3.inOut' });
   controls.minDistance = kind === 'bike' ? 2.2 : 1.3;
   controls.maxDistance = kind === 'bike' ? 7.5 : 4.5;
@@ -226,6 +238,28 @@ function setExplode(on, instant = false) {
   explodeBtn.classList.toggle('is-on', on);
   explodeBtn.setAttribute('aria-pressed', on);
   gsap.to(explode, { v: on ? 1 : 0, duration: instant ? 0 : on ? 2.2 : 1.6, ease: on ? 'power2.inOut' : 'power3.inOut', overwrite: true });
+  // the model rises while exploded (see explodeLift): raise the view with it
+  const m = models[current];
+  if (m && !focused) {
+    const shift = on ? m.root.userData.explodeLift * m.holder.scale.y * 0.5 : 0;
+    const dy = shift - (m.camShift || 0);
+    m.camShift = shift;
+    if (dy) {
+      const t = { v: 0 };
+      let last = 0;
+      camShiftTween?.kill();
+      camShiftTween = gsap.to(t, {
+        v: dy, duration: instant ? 0 : 2, ease: 'power2.inOut',
+        onUpdate: () => { const step = t.v - last; last = t.v; controls.target.y += step; camera.position.y += step; },
+      });
+    }
+  }
+  if (current === 'helmet' && !focused) {
+    const d = camera.position.distanceTo(controls.target);
+    const k = on ? 1.3 : 1 / 1.3;
+    const dir = camera.position.clone().sub(controls.target).normalize();
+    gsap.to(camera.position, { x: `+=${dir.x * d * (k - 1)}`, z: `+=${dir.z * d * (k - 1)}`, duration: instant ? 0 : 2, ease: 'power2.inOut' });
+  }
   if (current === 'bike') {
     // pull back a little so the exploded parts fit
     const d = camera.position.distanceTo(controls.target);
@@ -392,7 +426,10 @@ function hideHint() {
 function tick() {
   controls.update();
   const m = models[current];
-  if (m) applyExplode(m.parts, explode.v);
+  if (m) {
+    applyExplode(m.parts, explode.v);
+    m.root.position.y = m.root.userData.ground + m.root.userData.explodeLift * explode.v;
+  }
   if (current === 'bike' && m) {
     const spin = explode.v * Math.PI * 2;
     for (const p of m.parts) if (p.spin) p.object.rotation.z = p.baseRotation.z + spin;
