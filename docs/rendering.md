@@ -158,11 +158,17 @@ security policy to allow.
 
 | Sound | When | How it is made |
 |---|---|---|
-| Studio ambience | always, quietly | an open fifth (A2, E3) of sine waves under a slowly breathing low-pass filter, with low air noise |
-| Whoosh | each 3D scene of the scroll story begins; Unbolt; switching bike and helmet | brown noise through a band-pass filter swept 240 Hz → 1.9 kHz → 380 Hz, panned across |
-| Engine rev | the bike rides off; night mode switches on | inline-four: sawtooth and square oscillators at the firing rate (rpm ÷ 30) through soft clipping and a low-pass filter, plus exhaust rasp pulsed at the firing rate; idle 1,150 rpm → 4,600 rpm → settle |
+| Studio ambience | always, quietly | a soft D-add9 pad (D3 A3 E4 F♯4), each note two detuned triangle waves swelling on its own slow cycle, under a breathing low-pass filter, with low air noise |
+| Whoosh | the bike explodes and reassembles, the helmet unbolts; Unbolt; switching bike and helmet | pink noise through low-pass and band-pass filters swept up and back down, a smooth bell-shaped swell, panned across |
+| Engine rev | the bike rides off (it pans away to the left and fades); night mode switches on | rendered once, sample by sample: an inline four's exhaust pulses (rpm ÷ 30 a second, the four cylinders slightly unequal) ringing through four pipe resonances (92 Hz–1.5 kHz), a faint supercharger whine, soft saturation; idle 1,150 rpm → 5,200 rpm → settle |
 | Indicator relay | each blinker on and off | a short band-passed click and a small resonant tone, higher for on than off |
-| Night ambience | night mode | wind (band-passed noise with slow gusts) and two crickets, scheduled as groups of three or four chirps |
+| Night ambience | night mode | wind (band-passed noise with slow gusts) and two warbling crickets, scheduled as groups of three or four chirps |
+
+Everything passes through a shared room reverb (a synthetic 1.8 s impulse),
+a gentle compressor and a high-shelf cut, so the effects sit in one space.
+On the landing page the cues fire from the animated state, not from the
+scroll position, so they land on the beat you see even while the scrub
+smoothing catches up.
 
 Browsers only allow audio after a click, tap or key press, so the audio
 graph is created on the first one. Until then the Sound button pulses. The

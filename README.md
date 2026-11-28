@@ -45,8 +45,8 @@ rendered product images.
 
 **Sound design**
 - Synthesised live in the browser: no audio files
-- A calm studio ambience, an air rush as each scene begins, and an engine
-  rev as the bike rides off
+- A soft studio pad, air sweeps as the bike and helmet unbolt, and an
+  inline-four rev that pans away as the bike rides off
 - Night ambience of wind and crickets, and a mute toggle in the navigation
   that is remembered per visitor
 
