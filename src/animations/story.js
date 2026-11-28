@@ -1,6 +1,7 @@
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { EDITIONS, formatPrice } from '../config/finish.js';
+import { enhanceSelect } from '../ui/select.js';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -186,6 +187,7 @@ function setupEditions() {
   const link = document.getElementById('ed-3d');
   const stage = document.querySelector('.edition-stage');
   const select = document.getElementById('rf-edition');
+  if (select) enhanceSelect(select, { decorate: (v) => { const e = EDITIONS.find((x) => x.id === v); return e ? { swatch: e.swatch, meta: formatPrice(e.price) } : {}; } });
 
   const choose = (id) => {
     const ed = EDITIONS.find((e) => e.id === id);
@@ -202,7 +204,10 @@ function setupEditions() {
     price.textContent = formatPrice(ed.price);
     link.href = `/showroom.html?edition=${id}`;
     stage.style.setProperty('--ed-accent', ed.accent);
-    if (select) select.value = id;
+    if (select && select.value !== id) {
+      select.value = id;
+      select.dispatchEvent(new Event('change'));
+    }
   };
   for (const s of swatches) s.addEventListener('click', () => choose(s.dataset.edition));
   // arrow keys move between swatches (radio group behaviour)
