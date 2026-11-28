@@ -315,7 +315,8 @@ export function initSound(btn) {
     if (btn && btn.contains(e.target)) return;
     unlock();
   };
-  for (const type of ['pointerdown', 'keydown', 'touchend']) addEventListener(type, first, { passive: true });
+  // iOS only counts touchend and click as a gesture that may start audio
+  for (const type of ['pointerdown', 'touchend', 'click', 'keydown']) addEventListener(type, first, { passive: true });
   document.addEventListener('visibilitychange', () => {
     if (!ctx || !enabled) return;
     if (document.hidden) ctx.suspend();
