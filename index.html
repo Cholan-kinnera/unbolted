@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Unbolted: a scroll-driven 3D teardown of a supercharged motorcycle and a helmet." />
+    <meta name="theme-color" content="#0b0b0c" />
+    <title>Unbolted</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='11' fill='none' stroke='%2337e27d' stroke-width='4'/><circle cx='16' cy='16' r='3' fill='%2337e27d'/></svg>" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <!-- Preloader -->
+    <div id="preloader" aria-live="polite">
+      <div class="pl-inner">
+        <div class="pl-mark">Unbolted</div>
+        <div class="pl-bar"><span id="pl-fill"></span></div>
+        <div class="pl-pct"><span id="pl-pct">0</span>%</div>
+      </div>
+    </div>
+
+    <!-- Fixed visual layers (back to front): giant word, WebGL canvas, labels, captions -->
+    <div id="bigword" aria-hidden="true">H2</div>
+    <canvas id="webgl" aria-label="3D model of a motorcycle and a helmet"></canvas>
+    <div id="labels" aria-hidden="true"></div>
+
+    <header class="nav">
+      <a class="brand" href="#top">Unbolted</a>
+      <nav>
+        <a href="#explode">Teardown</a>
+        <a href="#helmet">Helmet</a>
+      </nav>
+    </header>
+
+    <div id="captions">
+      <section class="cap cap-hero" data-cap="hero">
+        <p class="eyebrow">A teardown in scroll</p>
+        <h1>Unbolted<em>.</em></h1>
+        <p class="lede">A supercharged superbike, taken apart one part at a time.</p>
+        <div class="scroll-cue"><span></span>Scroll</div>
+      </section>
+
+      <section class="cap cap-left" data-cap="explode-intro">
+        <p class="eyebrow">01 · Teardown</p>
+        <h2>Every part,<br /><em>unbolted.</em></h2>
+        <p>Fourteen assemblies leave the frame. Hover any part to light it up.</p>
+      </section>
+
+      <section class="cap cap-right" data-cap="detail-engine">
+        <p class="eyebrow">02 · The heart</p>
+        <h2>Forced <em>induction.</em></h2>
+        <p>A centrifugal supercharger spins far faster than the crank and packs air into a 998&nbsp;cc inline-four.</p>
+      </section>
+      <section class="cap cap-left" data-cap="detail-fork">
+        <p class="eyebrow">03 · Front end</p>
+        <h2>Feel at <em>speed.</em></h2>
+        <p>Fully adjustable 43&nbsp;mm fork and radial-mount brakes do the work up front.</p>
+      </section>
+      <section class="cap cap-right" data-cap="detail-wheel">
+        <p class="eyebrow">04 · Rear drive</p>
+        <h2>One side <em>only.</em></h2>
+        <p>A single-sided swingarm leaves the rear wheel open to view.</p>
+      </section>
+
+      <section class="cap cap-center" data-cap="reassemble">
+        <p class="eyebrow">05 · Reassembly</p>
+        <h2>Back <em>together.</em></h2>
+      </section>
+
+      <section class="cap cap-left" data-cap="helmet">
+        <p class="eyebrow">06 · The helmet</p>
+        <h2>Protection, <em>layered.</em></h2>
+        <p>Shell, peak, vents and padding, each with a job to do.</p>
+      </section>
+    </div>
+
+    <!-- Scroll spacers: their heights are set from JS so they always match the timeline -->
+    <main id="scroll">
+      <div class="spacer" id="top" data-section="hero"></div>
+      <div class="spacer" id="explode" data-section="explode"></div>
+      <div class="spacer" data-section="detail"></div>
+      <div class="spacer" data-section="reassemble"></div>
+      <div class="spacer" id="helmet" data-section="helmet"></div>
+    </main>
+
+    <footer class="footer">
+      <p class="eyebrow">Fin</p>
+      <h2>Built to be <em>taken apart.</em></h2>
+      <p class="muted">Three.js, GSAP ScrollTrigger and Lenis. Models compressed with Draco.</p>
+      <div class="cta">
+        <a class="btn" href="#top" id="to-top">Ride it again</a>
+        <!-- TODO: point this at your repository or portfolio -->
+        <a class="btn ghost" href="#">View the source</a>
+      </div>
+      <p class="fine">An unofficial fan project, not affiliated with or endorsed by Kawasaki. 3D models from Sketchfab, used for a non-commercial demo.</p>
+    </footer>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,8 @@
+node_modules
+dist
+.vercel
+.DS_Store
+# Source models are large; keep them out of git. Only the optimized
+# public/models/*.glb files are committed (see README to rebuild).
+models-src/raw/
+models-src/parts/
