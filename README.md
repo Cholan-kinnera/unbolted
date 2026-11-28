@@ -42,11 +42,20 @@ rendered product images.
 - Working hazard lights, with the click of the indicator relay
 - **Night mode:** studio lights down, a real headlight beam with shadows,
   tail light and blinkers that light only what they face, and bloom
+- **Road mode** (`?scene=road`): the bike on its side stand at the kerb of
+  a city street, under a street lamp, with handlebar switchgear (start/stop, a hold-to-twist
+  throttle, low/high beam, left/right indicators, hazards), a tachometer,
+  a live engine that revs to an 11,500 rpm limiter, and exhaust smoke
 
 **Sound design**
-- Synthesised live in the browser: no audio files
+- Synthesised live in the browser, apart from one recording: a real
+  Ninja H2 cold start for Road mode
 - A soft studio pad, air sweeps as the bike and helmet unbolt, and an
   inline-four rev that pans away as the bike rides off
+- In Road mode, the recorded cold start (starter, catch, idle) hands over to
+  a live engine on the audio thread as you open the throttle: the supercharger whistle, the
+  limiter's stutter and pops, and a chirp when the throttle snaps shut;
+  the street around it stays almost silent, so the engine leads
 - Night ambience of wind and crickets, and a mute toggle in the navigation
   that is remembered per visitor
 

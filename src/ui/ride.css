@@ -1,0 +1,109 @@
+/* ---------- Road mode: switchgear HUD and tachometer (src/ride/ride.js) ---------- */
+.ride { position: fixed; inset: 0; z-index: 7; pointer-events: none; }
+.ride[hidden] { display: none; }
+.ride > * { pointer-events: auto; }
+
+.rd-cluster {
+  position: absolute; bottom: clamp(18px, 4vh, 36px); display: flex; align-items: flex-end; gap: 8px; padding: 8px;
+  border-radius: 26px; background: rgba(12, 12, 14, 0.62); border: 1px solid rgba(242, 240, 234, 0.1);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+}
+.rd-left { left: clamp(16px, 3vw, 40px); }
+.rd-right { right: clamp(16px, 3vw, 40px); }
+
+.rd-btn {
+  position: relative; display: grid; place-items: center; gap: 2px; width: 58px; height: 58px; padding: 0;
+  font: inherit; font-size: 9px; letter-spacing: 0.12em; color: var(--muted); cursor: pointer;
+  background: linear-gradient(180deg, #232327, #141416); border: 1px solid rgba(242, 240, 234, 0.08); border-radius: 18px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 2px 0 #050506;
+  transition: color 0.2s, transform 0.1s, box-shadow 0.2s;
+}
+.rd-btn:active { transform: translateY(1px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04); }
+.rd-btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.rd-btn.is-on { color: #ffae3d; }
+.rd-head.is-on { color: #bcd4ff; }
+.rd-head svg { margin-top: 6px; }
+.rd-btn-txt { margin-bottom: 6px; }
+.rd-btn:focus-visible, .rd-throttle:focus-visible { outline: 2px solid var(--ed-accent, var(--accent)); outline-offset: 2px; }
+
+.rd-start { width: 66px; height: 66px; border-radius: 50%; background: radial-gradient(circle at 50% 35%, #d43a2f, #7d1610 70%); color: #fff; border-color: rgba(255, 120, 100, 0.3); }
+.rd-start-ring { position: absolute; inset: 5px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.25); }
+.rd-start-txt { font-size: 10px; font-weight: 600; letter-spacing: 0.14em; }
+.rd-start.is-on { color: #fff; box-shadow: 0 0 0 3px rgba(212, 58, 47, 0.25), 0 0 28px rgba(212, 58, 47, 0.45); }
+
+.rd-throttle {
+  position: relative; width: 74px; height: 148px; padding: 0; overflow: hidden; cursor: ns-resize; touch-action: none; user-select: none; -webkit-user-select: none;
+  font: inherit; color: var(--fg); background: repeating-linear-gradient(180deg, #1b1b1e 0 6px, #111113 6px 9px);
+  border: 1px solid rgba(242, 240, 234, 0.1); border-radius: 22px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.6), inset 0 10px 20px rgba(0, 0, 0, 0.5);
+}
+.rd-thr-fill {
+  position: absolute; inset: 0; transform-origin: 50% 100%; transform: scaleY(0);
+  background: linear-gradient(0deg, color-mix(in srgb, var(--ed-accent, var(--accent)) 55%, transparent), color-mix(in srgb, var(--ed-accent, var(--accent)) 10%, transparent));
+}
+.rd-thr-grip { position: absolute; left: 10px; right: 10px; top: 12px; bottom: 32px; border-radius: 12px; border: 1px solid rgba(242, 240, 234, 0.08); }
+.rd-thr-txt { position: absolute; left: 0; right: 0; bottom: 11px; font-size: 9px; letter-spacing: 0.16em; color: var(--muted); }
+
+/* tachometer */
+.rd-tacho { position: absolute; left: 50%; top: clamp(70px, 10vh, 92px); width: 184px; height: 184px; transform: translateX(-50%); pointer-events: none; }
+.rd-tacho-svg { width: 100%; height: 100%; overflow: visible; }
+.rd-face { fill: rgba(10, 10, 12, 0.66); stroke: rgba(242, 240, 234, 0.1); }
+.rd-scale { fill: none; stroke: rgba(242, 240, 234, 0.16); stroke-width: 2; }
+.rd-red { fill: none; stroke: #e2392b; stroke-width: 4; }
+.rd-tick { stroke: rgba(242, 240, 234, 0.35); stroke-width: 1; }
+.rd-major { stroke: rgba(242, 240, 234, 0.8); stroke-width: 2; }
+.rd-tick-red { stroke: #e2392b; }
+.rd-num { fill: rgba(242, 240, 234, 0.75); font-size: 12px; text-anchor: middle; font-family: inherit; }
+.rd-num-red { fill: #ff5a48; }
+.rd-sweep { fill: none; stroke: var(--ed-accent, var(--accent)); stroke-width: 3; stroke-linecap: round; opacity: 0.85; }
+.rd-needle line { stroke: #ff4a36; stroke-width: 2.5; stroke-linecap: round; }
+.rd-needle circle { fill: #1a1a1d; stroke: rgba(242, 240, 234, 0.4); }
+.rd-centre { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding-top: 60px; text-align: center; }
+.rd-lamps { position: absolute; top: 40px; display: flex; gap: 14px; }
+.rd-lamp { width: 12px; height: 8px; border-radius: 2px; background: rgba(242, 240, 234, 0.08); transition: background 0.08s, box-shadow 0.08s; }
+.rd-lamp-l { clip-path: polygon(0 50%, 100% 0, 100% 100%); }
+.rd-lamp-r { clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.rd-lamp-l.is-on, .rd-lamp-r.is-on { background: #3ee07a; box-shadow: 0 0 10px #3ee07a; }
+.rd-lamp-hi.is-on { background: #4a8dff; box-shadow: 0 0 10px #4a8dff; }
+.rd-gear { position: absolute; top: 58px; font-size: 13px; font-weight: 600; color: #3ee07a; }
+.rd-rpm { font-family: var(--serif); font-weight: 400; font-size: 30px; line-height: 1; font-variant-numeric: tabular-nums; }
+.rd-centre small { font-size: 8px; letter-spacing: 0.14em; color: var(--muted); margin-top: 3px; }
+.rd-limit { margin-top: 6px; font-size: 10px; font-weight: 600; letter-spacing: 0.2em; color: #ff4a36; opacity: 0; }
+.rd-limit.is-on { opacity: 1; }
+.rd-hint { position: absolute; bottom: 22px; font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--fg); animation: rd-pulse 1.6s ease-in-out infinite; }
+.rd-tacho.is-off .rd-gear, .rd-tacho.is-off .rd-rpm { opacity: 0.3; }
+@keyframes rd-pulse { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .rd-hint { animation: none; } }
+
+.rd-keys {
+  position: absolute; left: 50%; bottom: calc(clamp(18px, 4vh, 36px) + 78px); transform: translateX(-50%); margin: 0; white-space: nowrap;
+  font-size: 11px; letter-spacing: 0.06em; color: rgba(242, 240, 234, 0.55); pointer-events: none;
+}
+
+/* the dock has less to do on the road */
+.sr-road .sr-title, .sr-road .sr-specs, .sr-road .sr-hint, .sr-road #hotspots, .sr-road .sr-bg,
+.sr-road #tool-explode, .sr-road #tool-hotspots, .sr-road #tool-spin, .sr-road .sr-tabs, .sr-road .sr-sep-tabs { display: none !important; }
+.sr-road .sr-tool[hidden] { display: none; }
+
+/* mid widths: the clusters sit above the dock */
+@media (max-width: 1180px) {
+  .rd-cluster { bottom: calc(clamp(18px, 4vh, 36px) + 84px); }
+  .rd-keys { display: none; }
+}
+
+/* phones: tacho at the top, switchgear in two columns at the sides */
+@media (max-width: 767px) {
+  .rd-keys { display: none; }
+  .rd-tacho { top: 64px; bottom: auto; width: 150px; height: 150px; }
+  .rd-centre { padding-top: 48px; }
+  .rd-lamps { top: 30px; gap: 10px; }
+  .rd-gear { top: 44px; font-size: 11px; }
+  .rd-rpm { font-size: 24px; }
+  .rd-num { font-size: 13px; }
+  .rd-hint { bottom: 14px; font-size: 9px; }
+  .rd-cluster { flex-direction: column; align-items: center; bottom: 84px; padding: 6px; gap: 6px; border-radius: 22px; }
+  .rd-left { left: 10px; }
+  .rd-right { right: 10px; }
+  .rd-btn { width: 50px; height: 50px; border-radius: 15px; }
+  .rd-start { width: 56px; height: 56px; }
+  .rd-throttle { width: 62px; height: 132px; }
+}
