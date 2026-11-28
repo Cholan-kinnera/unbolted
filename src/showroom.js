@@ -158,7 +158,7 @@ async function loadModel(kind, onProgress) {
   await renderer.compileAsync(holder, camera, scene);
   models[kind] = { holder, root, parts };
   if (kind === 'bike') {
-    const rig = createNightRig(root, parts);
+    const rig = createNightRig(root, parts, { shadows: !isMobile });
     root.userData.onBlink = (lit) => rig.setBlink(lit);
     models[kind].rig = rig;
   }
@@ -395,7 +395,7 @@ function ensureComposer() {
   composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
   // high threshold: only the LEDs and the lit beam bloom, not the paint
-  bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0, 0.35, 0.95);
+  bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0, 0.4, 0.5);
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
   composer.setPixelRatio(renderer.getPixelRatio());
