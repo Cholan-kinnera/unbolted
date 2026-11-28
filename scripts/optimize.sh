@@ -22,5 +22,8 @@ opt() { # in out simplify-ratio simplify-error
   ls -la "$2"
 }
 
-opt models-src/parts/h2.glb     public/models/h2.glb     0.8 0.0002
-opt models-src/parts/helmet.glb public/models/helmet.glb 0.12 0.001
+# ./scripts/optimize.sh [bike|helmet]  (default: both)
+WHICH="${1:-all}"
+[[ $WHICH == all || $WHICH == bike ]] && opt models-src/parts/h2.glb public/models/h2.glb 0.8 0.0002
+[[ $WHICH == all || $WHICH == helmet ]] && opt models-src/parts/helmet.glb public/models/helmet.glb 0.12 0.001
+true
