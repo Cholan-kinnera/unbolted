@@ -81,7 +81,7 @@
         <button role="tab" class="is-active" aria-selected="true" data-model="bike">H1</button>
         <button role="tab" aria-selected="false" data-model="helmet">MX-1</button>
       </div>
-      <span class="sr-sep"></span>
+      <span class="sr-sep sr-sep-tabs"></span>
       <div class="swatches sr-swatches" id="sr-swatches" role="radiogroup" aria-label="Paint finish"></div>
       <span class="sr-sep sr-sep-sw"></span>
       <button class="sr-tool" id="tool-explode" aria-pressed="false" title="Take it apart">
@@ -91,6 +91,10 @@
       <button class="sr-tool" id="tool-night" aria-pressed="false" title="Night mode: studio lights off, headlight on">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" /></svg>
         <span>Night</span>
+      </button>
+      <button class="sr-tool" id="tool-road" aria-pressed="false" title="Road: park it on a mountain pass and start it up">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3 5 21M15 3l4 18M12 4v2.5M12 10v3M12 17v4" /></svg>
+        <span>Road</span>
       </button>
       <button class="sr-tool sr-more-btn" id="tool-more" aria-expanded="false" aria-controls="sr-more" title="More controls">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.4" /><circle cx="12" cy="12" r="1.4" /><circle cx="19" cy="12" r="1.4" /></svg>
@@ -119,6 +123,8 @@
         </button>
       </div>
     </div>
+
+    <div class="sr-fade" id="sr-fade" aria-hidden="true"></div>
 
     <p class="sr-hint" id="sr-hint">Drag to rotate · Scroll to zoom · Tap a <i></i> to learn more</p>
 

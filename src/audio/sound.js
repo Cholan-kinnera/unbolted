@@ -7,6 +7,9 @@
 //                  the landing page where the bike rides out of frame
 //   tick(lit)      indicator relay click (tick when the lamp lights, tock off)
 //   setNight(on)   crossfade the studio bed to a night bed (wind, crickets)
+//   setRoad(on)    swap the studio pad for an outdoor bed (wind, birds at dusk)
+//   engine         the live engine for Road mode: an AudioWorklet that follows
+//                  rpm, throttle, ignition and the starter in real time
 //
 // Everything runs through a small shared room reverb and a gentle
 // compressor, so the effects sit in one space instead of buzzing in your ear.
@@ -14,6 +17,8 @@
 // Browsers only allow audio after a click, tap or key press, so nothing is
 // created until then. The choice (on or off) is remembered per visitor;
 // the default is on.
+import workletUrl from './engine-worklet.js?url';
+
 const KEY = 'unbolted-sound';
 const LEVEL = 0.85;
 
@@ -29,6 +34,8 @@ let lastWhoosh = 0;
 let noiseBuf = null;
 let engineBuf = null;
 let cricketTimer = 0;
+let birdTimer = 0;
+let roadOn = false;
 
 const now = () => ctx.currentTime;
 
@@ -218,14 +225,71 @@ function startBeds() {
     }
   }, 150);
 
-  bed = { studio, night };
+  // outdoor (Road mode): a breeze over the pass, and at dusk a few birds
+  const outdoor = gain(0, null);
+  send(outdoor, 1, 0.3);
+  const breeze = noiseSource(true);
+  const breezeF = filter('lowpass', 520, 0.4);
+  const breezeG = ctx.createGain();
+  breezeG.gain.value = 0.7;
+  breeze.connect(breezeF).connect(breezeG).connect(outdoor);
+  breeze.start(0, 0.4);
+  const sway = ctx.createOscillator();
+  sway.frequency.value = 0.05;
+  const swayD = ctx.createGain();
+  swayD.gain.value = 0.3;
+  sway.connect(swayD).connect(breezeG.gain);
+  const swayF = ctx.createGain();
+  swayF.gain.value = 180;
+  sway.connect(swayF).connect(breezeF.frequency);
+  sway.start();
+  const birds = gain(1, null);
+  send(birds, 0.6, 0.8); // distant: more room than direct sound
+  let nextBird = 0;
+  birdTimer = setInterval(() => {
+    if (!roadOn || nightOn) return;
+    const t0 = now();
+    if (t0 < nextBird) return;
+    // a short phrase of two to four falling or rising chirps
+    const p = ctx.createStereoPanner();
+    p.pan.value = Math.random() * 1.6 - 0.8;
+    p.connect(birds);
+    const base = 2600 + Math.random() * 1600;
+    const up = Math.random() < 0.5;
+    let t = t0 + 0.05;
+    const count = 2 + Math.floor(Math.random() * 3);
+    for (let i = 0; i < count; i++) {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      g.gain.value = 0;
+      o.connect(g).connect(p);
+      const len = 0.06 + Math.random() * 0.05;
+      const f0 = base * (up ? 0.8 : 1.25), f1 = base * (up ? 1.25 : 0.8);
+      o.frequency.setValueAtTime(f0, t);
+      o.frequency.exponentialRampToValueAtTime(f1, t + len);
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(0.022, t + len * 0.25);
+      g.gain.linearRampToValueAtTime(0, t + len);
+      o.start(t);
+      o.stop(t + len + 0.02);
+      t += len + 0.05 + Math.random() * 0.06;
+    }
+    nextBird = t + 2.5 + Math.random() * 5;
+  }, 250);
+
+  bed = { studio, night, outdoor };
   fadeBeds(3);
 }
 
 function fadeBeds(seconds) {
   if (!bed) return;
   const t = now();
-  for (const [g, v] of [[bed.studio, nightOn ? 0.008 : 0.045], [bed.night, nightOn ? 0.2 : 0]]) {
+  const levels = [
+    [bed.studio, roadOn ? 0 : nightOn ? 0.008 : 0.045],
+    [bed.night, nightOn ? (roadOn ? 0.16 : 0.2) : 0],
+    [bed.outdoor, roadOn ? (nightOn ? 0.05 : 0.14) : 0],
+  ];
+  for (const [g, v] of levels) {
     g.gain.cancelScheduledValues(t);
     g.gain.setValueAtTime(g.gain.value, t);
     g.gain.linearRampToValueAtTime(v, t + seconds);
@@ -402,6 +466,82 @@ export function setNight(on) {
   if (ctx) fadeBeds(on ? 2.4 : 1.6);
 }
 
+export function setRoad(on) {
+  roadOn = on;
+  if (ctx) fadeBeds(1.2);
+}
+
+// The H2's signature: snap the throttle shut from high revs and the
+// supercharger's recirculation valve lets out a short, falling chirp.
+export function chirp(strength = 1) {
+  if (!ready()) return;
+  const t = now();
+  const dur = 0.28;
+  const o = ctx.createOscillator();
+  o.frequency.setValueAtTime(3900, t);
+  o.frequency.exponentialRampToValueAtTime(1500, t + dur);
+  const og = gain(0, null);
+  send(og, 1, 0.25);
+  o.connect(og);
+  og.gain.setValueAtTime(0, t);
+  og.gain.linearRampToValueAtTime(0.05 * strength, t + 0.015);
+  og.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.start(t);
+  o.stop(t + dur + 0.02);
+  // the rush of air with it
+  const src = noiseSource();
+  const bp = filter('bandpass', 2600, 2.5);
+  const ng = gain(0, null);
+  send(ng, 1, 0.25);
+  src.connect(bp).connect(ng);
+  bp.frequency.setValueAtTime(3200, t);
+  bp.frequency.exponentialRampToValueAtTime(1200, t + dur);
+  ng.gain.setValueAtTime(0, t);
+  ng.gain.linearRampToValueAtTime(0.35 * strength, t + 0.01);
+  ng.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  src.start(t, Math.random());
+  src.stop(t + dur + 0.02);
+}
+
+// ---------- live engine (Road mode) ----------
+// The worklet file is served as-is (see engine-worklet.js). Until it is
+// loaded, or where AudioWorklet is missing, engine.ready is false and the
+// caller falls back to the pre-rendered rev().
+let engineNode = null;
+let engineOut = null;
+let engineLoading = null;
+export const engine = {
+  get ready() { return !!engineNode && ready(); },
+  // load the worklet; resolves true when the engine can play
+  async load() {
+    if (engineNode) return true;
+    if (!ctx || !ctx.audioWorklet) return false;
+    engineLoading ??= ctx.audioWorklet.addModule(workletUrl).then(() => {
+      engineNode = new AudioWorkletNode(ctx, 'unbolted-engine', { numberOfInputs: 0, outputChannelCount: [1] });
+      const hp = filter('highpass', 32, 0.7);
+      const lp = filter('lowpass', 6500, 0.5);
+      engineOut = gain(0, null);
+      send(engineOut, 1, 0.16);
+      engineNode.connect(hp).connect(lp).connect(engineOut);
+      return true;
+    }).catch(() => false);
+    return engineLoading;
+  },
+  // rpm, throttle 0..1, fire (combustion) 0/1, starter 0/1
+  set({ rpm = 0, throttle = 0, fire = 0, starter = 0, cold = 0 }) {
+    if (!engineNode) return;
+    const t = now();
+    const P = engineNode.parameters;
+    P.get('rpm').setTargetAtTime(rpm, t, 0.02);
+    P.get('throttle').setTargetAtTime(throttle, t, 0.03);
+    P.get('fire').setValueAtTime(fire, t);
+    P.get('starter').setTargetAtTime(starter, t, 0.04);
+    P.get('cold').setTargetAtTime(cold, t, 0.2);
+    const level = rpm > 30 || starter > 0 ? 0.75 : 0;
+    engineOut.gain.setTargetAtTime(level, t, level ? 0.05 : 0.25);
+  },
+};
+
 // ---------- on / off ----------
 function ready() {
   return enabled && ctx && ctx.state === 'running';
@@ -454,7 +594,7 @@ export function initSound(btn) {
     else setEnabled(!enabled);
   });
   const first = (e) => {
-    if (btn && btn.contains(e.target)) return;
+    if (btn && e.target instanceof Node && btn.contains(e.target)) return;
     unlock();
   };
   // iOS only counts touchend and click as a gesture that may start audio
@@ -464,8 +604,8 @@ export function initSound(btn) {
     if (document.hidden) ctx.suspend();
     else ctx.resume().then(render);
   });
-  addEventListener('pagehide', () => clearInterval(cricketTimer));
+  addEventListener('pagehide', () => { clearInterval(cricketTimer); clearInterval(birdTimer); });
 }
 
 // development only: lets the browser console measure levels
-if (import.meta.env.DEV) window.__sound = { get ctx() { return ctx; }, get master() { return master; }, whoosh, rev, tick, setNight, renderEngine: () => renderEngine() };
+if (import.meta.env.DEV) window.__sound = { get ctx() { return ctx; }, get master() { return master; }, whoosh, rev, tick, chirp, setNight, setRoad, engine, renderEngine: () => renderEngine() };

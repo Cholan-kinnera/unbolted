@@ -100,8 +100,15 @@ export function createNightRig(root, parts, { shadows = true } = {}) {
   beam.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir);
 
   const tail = lamp(0xff2a1a, 2.2, 0.95, 'tail', TAIL.clone().add(new THREE.Vector3(0.03, 0, 0)), TAIL_AIM, 512);
-  const blinkers = BLINKERS.map((b) => lamp(0xff7a10, 1.3, 1.05, b.part, b.at, b.aim));
-
+  const blinkers = BLINKERS.map((b) => Object.assign(lamp(0xff7a10, 1.3, 1.05, b.part, b.at, b.aim), { side: b.at.z > 0 ? 'left' : 'right' }));
+  // high beam: aim the spot further up the road and stretch the beam
+  const aimLow = spot.target.position.clone();
+  const aimHigh = aimLow.clone().add(new THREE.Vector3(0, 0.55, 0));
+  const beamLow = beam.quaternion.clone();
+  const beamHigh = new THREE.Quaternion().setFromUnitVectors(
+    new THREE.Vector3(0, -1, 0),
+    HEAD_AIM.clone().add(new THREE.Vector3(0, 0.33, 0)).sub(HEAD).normalize()
+  );
   const lamps = { head: [], tail: [] };
   root.traverse((o) => {
     if (!o.isMesh) return;
@@ -120,20 +127,34 @@ export function createNightRig(root, parts, { shadows = true } = {}) {
   const TAIL_RED = new THREE.Color(1, 0.025, 0.012);
 
   let blinkLit = false;
+  let blinkSide = 'both';
+  let high = 0; // 0 low beam .. 1 high beam (eased)
+  let highTarget = 0;
   return {
-    setBlink(lit) { blinkLit = lit; },
-    update(n) {
-      spot.intensity = n * 14;
-      beam.material.uniforms.uOpacity.value = n * 0.22;
-      beam.visible = n > 0.001;
-      tail.intensity = n * 0.6;
-      for (const l of blinkers) l.intensity = blinkLit ? 0.25 + n * 0.9 : 0;
+    setBlink(lit, side = 'both') { blinkLit = lit; blinkSide = side; },
+    setHighBeam(on) { highTarget = on ? 1 : 0; },
+    // n: night amount (0..1). head / tail: lamp power, 0..1+ (default: follow
+    // n, as in the studio's night mode; Road mode drives them from the
+    // switchgear so they work at dusk too)
+    update(n, { head = n, tail: tailPower = n } = {}) {
+      high += (highTarget - high) * 0.12;
+      spot.target.position.lerpVectors(aimLow, aimHigh, high);
+      beam.quaternion.slerpQuaternions(beamLow, beamHigh, high);
+      beam.scale.setScalar(1 + high * 0.35);
+      const hb = 1 + high * 0.6;
+      spot.intensity = head * 14 * hb;
+      // the beam shows as a volume only in the dark
+      beam.material.uniforms.uOpacity.value = head * 0.22 * (0.25 + 0.75 * n) * hb;
+      beam.visible = head > 0.001;
+      tail.intensity = tailPower * 0.6;
+      for (const l of blinkers) l.intensity = blinkLit && (blinkSide === 'both' || blinkSide === l.side) ? 0.25 + n * 0.9 : 0;
       // LEDs: brighter at night so the bloom catches them
-      for (const m of lamps.head) m.emissiveIntensity = (m.name === 'UB_HeadLens' ? 0 : base.get(m)) + n * (m.name === 'UB_HeadLens' ? 1.2 : 2.5);
+      for (const m of lamps.head) m.emissiveIntensity = (m.name === 'UB_HeadLens' ? 0 : base.get(m)) + head * (m.name === 'UB_HeadLens' ? 1.2 : 2.5);
+      const t = Math.min(1, tailPower);
       for (const m of lamps.tail) {
-        m.emissive.copy(tailDay.get(m)).lerp(TAIL_RED, n);
-        m.emissiveIntensity = THREE.MathUtils.lerp(base.get(m), 3.2, n);
-        m.toneMapped = n < 0.5;
+        m.emissive.copy(tailDay.get(m)).lerp(TAIL_RED, t);
+        m.emissiveIntensity = THREE.MathUtils.lerp(base.get(m), 3.2, t);
+        m.toneMapped = t < 0.5;
       }
     },
   };

@@ -9,7 +9,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { createNightRig } from './scene/nightRig.js';
-import { initSound, whoosh, rev, tick as relayTick, setNight as soundNight } from './audio/sound.js';
+import { initSound, whoosh, rev, chirp, tick as relayTick, setNight as soundNight, setRoad as soundRoad, engine } from './audio/sound.js';
 import gsap from 'gsap';
 
 import { createRenderer, isMobile } from './scene/renderer.js';
@@ -17,7 +17,7 @@ import { setupEnvironment } from './scene/environment.js';
 import { createLoader, loadGLB } from './scene/loader.js';
 import { buildParts, applyExplode, groundAndCenter, partWorldPosition } from './scene/parts.js';
 import { BIKE_PARTS, HELMET_PARTS } from './config/parts.js';
-import { EDITIONS, formatPrice, fixBikeMaterials, fixDecals, applyEdition, setBlinkers } from './config/finish.js';
+import { EDITIONS, formatPrice, fixBikeMaterials, fixDecals, applyEdition, setBlinkers, prepareBlinkers } from './config/finish.js';
 import { createPreloader } from './ui/preloader.js';
 import { initCursor } from './ui/cursor.js';
 
@@ -32,7 +32,11 @@ initSound(document.getElementById('sound-toggle'));
 
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const HELMET_SCALE = 2.6;
-const HOME = { bike: { pos: [-3.4, 1.35, 3.6], target: [0, 0.55, 0] }, helmet: { pos: [-2.4, 1.3, 2.9], target: [0, 0.62, 0] } };
+const HOME = {
+  bike: { pos: [-3.4, 1.35, 3.6], target: [0, 0.55, 0] },
+  helmet: { pos: [-2.4, 1.3, 2.9], target: [0, 0.62, 0] },
+  road: { pos: [-4.3, 1.05, 3.5], target: [0, 0.6, 0] }, // low three-quarter, the valley and sun behind
+};
 
 const HOTSPOTS = {
   bike: [
@@ -157,11 +161,12 @@ async function loadModel(kind, onProgress) {
     root.rotation.y = -0.35;
     holder.position.y = 0.02;
   }
+  if (kind === 'bike') prepareBlinkers(root); // before the first compile
   await renderer.compileAsync(holder, camera, scene);
   models[kind] = { holder, root, parts };
   if (kind === 'bike') {
     const rig = createNightRig(root, parts, { shadows: !isMobile });
-    root.userData.onBlink = (lit) => { rig.setBlink(lit); relayTick(lit); };
+    root.userData.onBlink = (lit, side) => { blinkLit = lit; rig.setBlink(lit, side); relayTick(lit); };
     models[kind].rig = rig;
   }
   return models[kind];
@@ -380,7 +385,8 @@ hsBtn.addEventListener('click', () => {
   if (!hotspotsOn) closeInfo();
 });
 const lightsBtn = document.getElementById('tool-lights');
-let lightsOn = false;
+let blinkMode = 'off'; // off | left | right | hazard
+let blinkLit = false;
 // ---------- night mode ----------
 // Studio lights down, headlight beam, tail light and blinker glow, bloom.
 const NIGHT_BG = new THREE.Color(0x040405);
@@ -389,6 +395,12 @@ let nightOn = false;
 let composer = null;
 let bloom = null;
 const DAY = { key: env.key.intensity, rim: env.rim.intensity, envI: scene.environmentIntensity, ground: env.ground.material.opacity };
+const STUDIO_LIGHT = {
+  key: { color: env.key.color.clone(), intensity: DAY.key },
+  rim: { color: env.rim.color.clone(), intensity: DAY.rim, position: env.rim.position.clone() },
+  envIntensity: DAY.envI,
+};
+const MOON = new THREE.Color(0x9fc6ff);
 function setParam(k, v) {
   const q = new URLSearchParams(location.search);
   if (v == null) q.delete(k); else q.set(k, v);
@@ -415,28 +427,38 @@ function setNight(on, { instant = false } = {}) {
   nightBtn.setAttribute('aria-pressed', on);
   setParam('mode', on ? 'night' : null);
   soundNight(on);
-  if (on && !instant) setTimeout(rev, 900); // the headlight comes on with the engine
+  if (on && !instant && !roadOn) setTimeout(rev, 900); // the headlight comes on with the engine
   gsap.to(night, { v: on ? 1 : 0, duration: instant ? 0 : on ? 2.4 : 1.6, ease: on ? 'power2.inOut' : 'power2.out', overwrite: true });
 }
 nightBtn.addEventListener('click', () => setNight(!nightOn));
-function applyNight() {
+function applyNight(rideOut) {
   const n = night.v;
-  env.key.intensity = THREE.MathUtils.lerp(DAY.key, 0.06, n);
-  env.rim.intensity = THREE.MathUtils.lerp(DAY.rim, 0.35, n); // faint cold moonlight edge
-  scene.environmentIntensity = THREE.MathUtils.lerp(DAY.envI, 0.045, n);
+  const base = roadOn ? road.light : STUDIO_LIGHT;
+  env.key.color.copy(base.key.color);
+  env.key.intensity = THREE.MathUtils.lerp(base.key.intensity, 0.06, n);
+  env.rim.color.copy(base.rim.color).lerp(MOON, n);
+  env.rim.intensity = THREE.MathUtils.lerp(base.rim.intensity, 0.35, n); // faint cold moonlight edge
+  scene.environmentIntensity = THREE.MathUtils.lerp(base.envIntensity, 0.045, n);
   env.ground.material.opacity = DAY.ground * (1 - n);
   renderer.setClearColor(NIGHT_BG, n);
-  models.bike?.rig?.update(current === 'bike' ? n : 0);
+  if (roadOn && rideOut) {
+    // the switchgear drives the lamps: dimmer at dusk, full at night
+    road.update(n);
+    models.bike?.rig?.update(n, { head: rideOut.head * (0.55 + 0.45 * n), tail: rideOut.powered ? 0.5 + 0.5 * n : 0 });
+  } else {
+    models.bike?.rig?.update(current === 'bike' ? n : 0);
+  }
   if (bloom) bloom.strength = n * 0.45;
 }
 
-function setLights(on) {
-  lightsOn = on;
-  if (models.bike) setBlinkers(models.bike.root, on);
-  lightsBtn.classList.toggle('is-on', on);
-  lightsBtn.setAttribute('aria-pressed', on);
+function setBlink(mode) {
+  blinkMode = mode;
+  if (models.bike) setBlinkers(models.bike.root, mode);
+  lightsBtn.classList.toggle('is-on', mode === 'hazard');
+  lightsBtn.setAttribute('aria-pressed', mode === 'hazard');
+  ride?.syncBlink(mode);
 }
-lightsBtn.addEventListener('click', () => setLights(!lightsOn));
+lightsBtn.addEventListener('click', () => setBlink(blinkMode === 'hazard' ? 'off' : 'hazard'));
 document.getElementById('tool-reset').addEventListener('click', () => {
   closeInfo();
   setExplode(false);
@@ -452,7 +474,11 @@ fullBtn.addEventListener('click', () => {
 for (const tab of document.querySelectorAll('.sr-tabs button')) {
   tab.addEventListener('click', async () => {
     if (tab.dataset.model === current) return;
-    if (tab.dataset.model === 'helmet') { if (nightOn) setNight(false); if (lightsOn) setLights(false); }
+    if (tab.dataset.model === 'helmet') {
+      if (roadOn) await setRoad(false);
+      if (nightOn) setNight(false);
+      if (blinkMode !== 'off') setBlink('off');
+    }
     for (const t of document.querySelectorAll('.sr-tabs button')) {
       t.classList.toggle('is-active', t === tab);
       t.setAttribute('aria-selected', t === tab);
@@ -464,6 +490,130 @@ for (const tab of document.querySelectorAll('.sr-tabs button')) {
       document.body.classList.remove('sr-busy');
     }
   });
+}
+
+// ---------- road mode ----------
+// The bike parked on a mountain pass at dusk, with working switchgear: start
+// it, rev it against the limiter, lights and indicators, exhaust smoke.
+// Everything for it loads on first use, so the showroom itself stays light.
+const roadBtn = document.getElementById('tool-road');
+const fade = document.getElementById('sr-fade');
+let roadOn = false;
+let roadBusy = false;
+let road = null;
+let ride = null;
+let smoke = null;
+let exhaustExit = null;
+const smokeDir = new THREE.Vector3(1, 0.22, -0.05).normalize();
+const smokeAt = new THREE.Vector3();
+let lastRev = 0;
+let lastThr = 0;
+
+// the live engine, or where AudioWorklet is missing, a pre-rendered blip
+const rideSound = {
+  unlock: () => engine.load(),
+  engine: {
+    set(o) {
+      if (engine.ready) return engine.set(o);
+      const t = performance.now();
+      if (o.fire && o.throttle > 0.5 && lastThr <= 0.5 && t - lastRev > 2500) { rev(); lastRev = t; }
+      lastThr = o.throttle || 0;
+    },
+  },
+};
+
+async function loadRoad() {
+  const [{ createRoad }, { createSmoke, findExhaustExit }, { createRide }] = await Promise.all([
+    import('./scene/road.js'),
+    import('./scene/smoke.js'),
+    import('./ride/ride.js'),
+    import('./ui/ride.css'),
+  ]);
+  road = createRoad(renderer, { mobile: isMobile });
+  scene.add(road.group);
+  smoke = createSmoke({ count: isMobile ? 24 : 60, reduced: reducedMotion });
+  smoke.setViewport(renderer.domElement.height, camera.fov);
+  addEventListener('resize', () => smoke.setViewport(renderer.domElement.height, camera.fov));
+  scene.add(smoke.points);
+  exhaustExit = findExhaustExit(models.bike.root, models.bike.parts);
+  ride = createRide({
+    mount: document.body,
+    sound: rideSound,
+    reduced: reducedMotion,
+    actions: {
+      setBlink,
+      blinkLit: () => blinkLit,
+      setHighBeam: (on) => models.bike.rig?.setHighBeam(on),
+      puff: (s) => smoke.puff(s),
+      chirp,
+    },
+  });
+  ride.syncBlink(blinkMode);
+}
+
+const fadeTo = (v, d) => new Promise((r) => gsap.to(fade, { autoAlpha: v, duration: reducedMotion ? 0 : d, ease: 'power2.inOut', onComplete: r }));
+
+async function setRoad(on) {
+  if (on === roadOn || roadBusy || (on && current !== 'bike')) return;
+  roadBusy = true;
+  roadBtn.classList.toggle('is-on', on);
+  roadBtn.setAttribute('aria-pressed', on);
+  try {
+    if (on) engine.load(); // a click is a gesture: the audio can start now
+    const loading = on && !road ? loadRoad() : null;
+    await fadeTo(1, 0.35);
+    await loading;
+    roadOn = on;
+    document.body.classList.toggle('sr-road', on);
+    podium.visible = !on;
+    road.group.visible = on;
+    env.ground.visible = !on;
+    scene.fog = on ? road.fog : null;
+    camera.near = on ? 0.08 : 0.05;
+    camera.far = on ? 600 : 50;
+    camera.updateProjectionMatrix();
+    env.rim.position.copy((on ? road.light : STUDIO_LIGHT).rim.position);
+    closeInfo();
+    if (explode.v > 0) setExplode(false, true);
+    if (!on && (blinkMode === 'left' || blinkMode === 'right')) setBlink('off');
+    controls.autoRotate = on ? false : spinOn;
+    controls.maxPolarAngle = on ? Math.PI / 2 - 0.12 : Math.PI / 2 - 0.04;
+    const h = on ? HOME.road : HOME.bike;
+    camera.position.set(...h.pos);
+    controls.target.set(...h.target);
+    controls.minDistance = on ? 2.4 : 2.2;
+    controls.maxDistance = on ? 10 : 7.5;
+    controls.update();
+    ride.setActive(on);
+    if (!on) models.bike.holder.rotation.x = 0;
+    soundRoad(on);
+    setParam('scene', on ? 'road' : null);
+    await fadeTo(0, 0.8);
+  } finally {
+    roadBusy = false;
+  }
+}
+roadBtn.addEventListener('click', () => setRoad(!roadOn));
+
+// Road mode is the heaviest view: if frames run long for a couple of
+// seconds, step quality down (pixel ratio, then shadows).
+let slowFrames = 0;
+let quality = 0;
+function watchFrame(dt) {
+  if (!roadOn || quality >= 2) return;
+  slowFrames = dt > 0.022 ? slowFrames + 1 : Math.max(0, slowFrames - 2);
+  if (slowFrames < 120) return;
+  slowFrames = 0;
+  quality++;
+  if (quality === 1) {
+    const pr = Math.min(renderer.getPixelRatio(), 1);
+    renderer.setPixelRatio(pr);
+    composer?.setPixelRatio(pr);
+    smoke.setViewport(renderer.domElement.height, camera.fov);
+  } else {
+    env.key.castShadow = false;
+  }
+  if (import.meta.env.DEV) console.info('[road] quality step', quality);
 }
 
 // "More" panel (phones): the less-used tools live behind one button
@@ -501,20 +651,38 @@ function hideHint() {
 }
 
 // ---------- loop ----------
+let lastFrame = performance.now();
 function tick() {
+  const nowMs = performance.now();
+  const dt = Math.min(0.1, (nowMs - lastFrame) / 1000);
+  lastFrame = nowMs;
   controls.update();
   const m = models[current];
   if (m) {
     applyExplode(m.parts, explode.v);
     m.root.position.y = m.root.userData.ground + m.root.userData.explodeLift * explode.v;
   }
+  let rideOut = null;
+  if (roadOn && m) {
+    rideOut = ride.update(dt);
+    // the engine rocks the bike on a blip and buzzes it at idle
+    m.holder.rotation.x = rideOut.roll;
+    m.root.position.y += (Math.random() - 0.5) * rideOut.shake;
+    smokeAt.copy(exhaustExit);
+    m.root.localToWorld(smokeAt);
+    smoke.setOrigin(smokeAt, smokeDir);
+    smoke.setRate(rideOut.smokeRate);
+    smoke.setNight(night.v);
+    smoke.update(dt);
+    watchFrame(dt);
+  }
   if (current === 'bike' && m) {
     const spin = explode.v * Math.PI * 2;
     for (const p of m.parts) if (p.spin) p.object.rotation.z = p.baseRotation.z + spin;
   }
   stage.updateMatrixWorld();
-  updateHotspots();
-  applyNight();
+  if (!roadOn) updateHotspots();
+  applyNight(rideOut);
   if (composer && night.v > 0.001) composer.render();
   else renderer.render(scene, camera);
 }
@@ -537,10 +705,12 @@ async function boot() {
   await preloader.done();
   gsap.from('.sr-dock', { autoAlpha: 0, y: 30, duration: 1.1, ease: 'expo.out' });
   gsap.from(['.sr-specs', '.sr-hint', '.nav'], { autoAlpha: 0, duration: 1.2, delay: 0.3 });
-  if (new URLSearchParams(location.search).get('mode') === 'night') setTimeout(() => setNight(true), 600);
+  const q = new URLSearchParams(location.search);
+  if (q.get('mode') === 'night') setTimeout(() => setNight(true), 600);
+  if (q.get('scene') === 'road') setRoad(true);
   // warm the helmet in the background once the bike is up
   setTimeout(() => loadModel('helmet').catch(() => {}), 2500);
 }
 boot();
 
-if (import.meta.env.DEV) window.__showroom = { scene, camera, controls, models };
+if (import.meta.env.DEV) window.__showroom = { scene, camera, controls, models, renderer, get ride() { return ride; } };

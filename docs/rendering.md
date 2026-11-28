@@ -150,6 +150,40 @@ created the first time night mode is switched on, and only used while night
 is up, so the day view costs nothing extra. Its threshold is low enough for
 saturated red and amber, which are much less bright than white, to glow.
 
+### Road mode
+
+Road mode (`?scene=road`, the Road button) swaps the podium for an outdoor
+scene and puts switchgear on screen. Its code is loaded with dynamic
+`import()` the first time it is opened, so the normal showroom doesn't pay
+for it.
+
+- **Scene** (`src/scene/road.js`): all procedural. The terrain is a
+  value-noise fractal sum (a rock wall on the near side, a valley and
+  ridges beyond), flat shaded with vertex colours. The road is a strip with
+  a canvas asphalt texture; the guardrail is instanced posts and a W-beam
+  ribbon. The sky is a gradient shader drawn at the far plane, with a star
+  field and scene fog that fade from dusk to night with the Night button.
+- **Engine model** (`src/ride/ride.js`): one state object. Press start and
+  the starter cranks the engine for 0.85 s, it catches with a puff of
+  smoke and flares, then idles. A cold engine idles at about 1,900 rpm and
+  settles to 1,150 over about 20 s; it cools again while switched off.
+  rpm follows the throttle with separate rise and fall rates; at 11,500 the
+  limiter cuts ignition for 60–90 ms at a time. The state has room for
+  gears and speed when riding is added.
+- **Controls:** buttons with `aria-pressed`, pointer capture on the
+  throttle (hold, or drag up for part throttle), and keys: Space/W
+  throttle, E start, Q/R indicators, H headlight, Z hazards.
+- **Indicators per side:** `prepareBlinkers` patches the blinker materials
+  so each fragment knows which side of the bike it is on, and
+  `setBlinkers(root, 'left' | 'right' | 'hazard' | 'off')` lights one side
+  or both. The night rig's blinker spots follow the same side.
+- **Smoke** (`src/scene/smoke.js`): one draw call of soft points recycled
+  from a fixed pool, emitted from the silencer's outlet (found from the
+  exhaust part's rear-most vertices). Puffs on start and on hard blips, a
+  trickle at idle, more white vapour while the engine is cold.
+- **Adaptive quality:** if frames take over 22 ms for about two seconds,
+  Road mode drops the pixel ratio to 1, then turns off the sun's shadow.
+
 ## Sound
 
 `src/audio/sound.js` synthesises every sound with the Web Audio API, so
@@ -163,6 +197,9 @@ security policy to allow.
 | Engine rev | the bike rides off (it pans away to the left and fades); night mode switches on | rendered once, sample by sample: an inline four's exhaust pulses (rpm ÷ 30 a second, the four cylinders slightly unequal) ringing through four pipe resonances (92 Hz–1.5 kHz), a faint supercharger whine, soft saturation; idle 1,150 rpm → 5,200 rpm → settle |
 | Indicator relay | each blinker on and off | a short band-passed click and a small resonant tone, higher for on than off |
 | Night ambience | night mode | wind (band-passed noise with slow gusts) and two warbling crickets, scheduled as groups of three or four chirps |
+| Live engine | Road mode | an `AudioWorkletProcessor` (`src/audio/engine-worklet.js`) running the same exhaust-pulse model continuously from `rpm`, `throttle`, `fire`, `starter` and `cold` parameters: starter-motor whine while cranking, uneven firing when cold, a supercharger whistle that climbs with load, compression pulses and pops when the limiter cuts |
+| Supercharger chirp | Road mode, throttle snapped shut from high revs | a falling 3.9 → 1.5 kHz tone with a rush of band-passed air |
+| Outdoor ambience | Road mode at dusk | a breeze and synthesised birdsong |
 
 Everything passes through a shared room reverb (a synthetic 1.8 s impulse),
 a gentle compressor and a high-shelf cut, so the effects sit in one space.
