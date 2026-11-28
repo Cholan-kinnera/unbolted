@@ -40,5 +40,5 @@ export function setupEnvironment(renderer, scene) {
   ground.receiveShadow = true;
   scene.add(ground);
 
-  return { key, ground };
+  return { key, rim, ground };
 }

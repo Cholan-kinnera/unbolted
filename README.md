@@ -10,6 +10,7 @@ A cinematic, scroll-driven launch site for the **Unbolted H1**, a fictional supe
 - **`/showroom` The 360° showroom.**
   - The bike or helmet on a lit platform. Drag to rotate (it spins on its own when idle) and scroll to zoom.
   - Live paint finishes, an animated "Unbolt" (exploded view), hotspots that fly the camera to each feature, a specs panel and fullscreen.
+  - **Night mode** (`?mode=night`): the studio lights go down, the headlight throws a real beam across the floor, and the tail light and blinkers glow with bloom (`src/scene/nightRig.js`).
 
 **Stack:** Vite and vanilla JS, Three.js, GSAP with ScrollTrigger, and Lenis. The images are rendered in Blender from the same models.
 
@@ -84,7 +85,7 @@ The helmet is lazy-loaded when you reach the detail section. Both models have th
 - **Pixel ratio** is capped at 2, or 1.5 on mobile.
 - **Lighting** comes from three.js's procedural `RoomEnvironment` (no HDRI download), one soft PCF shadow light, a rim light, and a ground plane that only shows shadows.
 - **Mobile** (width under 768 px or a coarse pointer) gets no shadows, a shorter timeline, a single detail stop, and no cursor parallax or hover.
-- **Post-processing (bloom, SSAO) is deliberately left out.** The canvas is transparent so the CSS background and the giant word show behind the model, and bloom doesn't composite cleanly over alpha. Desktop holds about 60 fps through the whole scroll.
+- **Post-processing is off by default.** The canvas is transparent so the CSS background and the giant word show behind the model. Bloom runs only in the showroom's Night mode, where the background is dark anyway; the composer is created the first time Night is switched on. Desktop holds about 60 fps through the whole scroll.
 - **`prefers-reduced-motion`** turns off Lenis smoothing.
 
 ## Deploying to Vercel (free)

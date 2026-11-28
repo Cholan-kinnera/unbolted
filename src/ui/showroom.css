@@ -115,7 +115,7 @@ body.sr { overflow: hidden; height: 100svh; background: #08080a; }
 .sr-swatches { gap: 8px; padding: 0 4px; }
 .sr-swatches .swatch { width: 30px; height: 30px; }
 .sr-swatches .swatch.is-active { box-shadow: 0 0 0 2px #121214, 0 0 0 3.5px var(--fg); }
-.sr-helmet .sr-swatches, .sr-helmet .sr-sep-sw, .sr-helmet #tool-lights { display: none; }
+.sr-helmet .sr-swatches, .sr-helmet .sr-sep-sw, .sr-helmet #tool-lights, .sr-helmet #tool-night { display: none; }
 .sr-tool {
   display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 54px;
   font: inherit; font-size: 10px; letter-spacing: 0.06em; color: var(--muted);
@@ -148,3 +148,10 @@ body.sr { overflow: hidden; height: 100svh; background: #08080a; }
   .sr-hint { bottom: 92px; font-size: 11px; }
   .hs-label { display: none; }
 }
+
+/* night mode: the studio goes dark behind the bike */
+.sr-bg { transition: opacity 1.6s var(--ease); }
+.sr-night .sr-bg { opacity: 0.18; }
+body.sr { transition: background-color 1.6s var(--ease); }
+body.sr.sr-night { background: #040405; }
+.sr-night .sr-dock { background: rgba(10, 10, 12, 0.72); }

@@ -4,6 +4,11 @@ import './ui/showroom.css';
 import { el as dom } from './ui/el.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { createNightRig } from './scene/nightRig.js';
 import gsap from 'gsap';
 
 import { createRenderer, isMobile } from './scene/renderer.js';
@@ -152,6 +157,11 @@ async function loadModel(kind, onProgress) {
   }
   await renderer.compileAsync(holder, camera, scene);
   models[kind] = { holder, root, parts };
+  if (kind === 'bike') {
+    const rig = createNightRig(root, parts);
+    root.userData.onBlink = (lit) => rig.setBlink(lit);
+    models[kind].rig = rig;
+  }
   return models[kind];
 }
 
@@ -216,7 +226,7 @@ function setEdition(ed, { instant = false } = {}) {
   }
   ring.material.color.set(ed.accent);
   document.documentElement.style.setProperty('--ed-accent', ed.accent);
-  history.replaceState(null, '', `?edition=${ed.id}`);
+  setParam('edition', ed.id);
   updateEditionText();
 }
 
@@ -367,6 +377,53 @@ hsBtn.addEventListener('click', () => {
 });
 const lightsBtn = document.getElementById('tool-lights');
 let lightsOn = false;
+// ---------- night mode ----------
+// Studio lights down, headlight beam, tail light and blinker glow, bloom.
+const NIGHT_BG = new THREE.Color(0x040405);
+const night = { v: 0 };
+let nightOn = false;
+let composer = null;
+let bloom = null;
+const DAY = { key: env.key.intensity, rim: env.rim.intensity, envI: scene.environmentIntensity, ground: env.ground.material.opacity };
+function setParam(k, v) {
+  const q = new URLSearchParams(location.search);
+  if (v == null) q.delete(k); else q.set(k, v);
+  history.replaceState(null, '', `?${q}`);
+}
+function ensureComposer() {
+  if (composer) return;
+  composer = new EffectComposer(renderer);
+  composer.addPass(new RenderPass(scene, camera));
+  // high threshold: only the LEDs and the lit beam bloom, not the paint
+  bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0, 0.35, 0.95);
+  composer.addPass(bloom);
+  composer.addPass(new OutputPass());
+  composer.setPixelRatio(renderer.getPixelRatio());
+  composer.setSize(innerWidth, innerHeight);
+  addEventListener('resize', () => composer.setSize(innerWidth, innerHeight));
+}
+const nightBtn = document.getElementById('tool-night');
+function setNight(on, { instant = false } = {}) {
+  nightOn = on;
+  if (on) ensureComposer();
+  document.body.classList.toggle('sr-night', on);
+  nightBtn.classList.toggle('is-on', on);
+  nightBtn.setAttribute('aria-pressed', on);
+  setParam('mode', on ? 'night' : null);
+  gsap.to(night, { v: on ? 1 : 0, duration: instant ? 0 : on ? 2.4 : 1.6, ease: on ? 'power2.inOut' : 'power2.out', overwrite: true });
+}
+nightBtn.addEventListener('click', () => setNight(!nightOn));
+function applyNight() {
+  const n = night.v;
+  env.key.intensity = THREE.MathUtils.lerp(DAY.key, 0.06, n);
+  env.rim.intensity = THREE.MathUtils.lerp(DAY.rim, 0.35, n); // faint cold moonlight edge
+  scene.environmentIntensity = THREE.MathUtils.lerp(DAY.envI, 0.045, n);
+  env.ground.material.opacity = DAY.ground * (1 - n);
+  renderer.setClearColor(NIGHT_BG, n);
+  models.bike?.rig?.update(current === 'bike' ? n : 0);
+  if (bloom) bloom.strength = n * 0.45;
+}
+
 function setLights(on) {
   lightsOn = on;
   if (models.bike) setBlinkers(models.bike.root, on);
@@ -389,6 +446,7 @@ fullBtn.addEventListener('click', () => {
 for (const tab of document.querySelectorAll('.sr-tabs button')) {
   tab.addEventListener('click', async () => {
     if (tab.dataset.model === current) return;
+    if (tab.dataset.model === 'helmet') { if (nightOn) setNight(false); if (lightsOn) setLights(false); }
     for (const t of document.querySelectorAll('.sr-tabs button')) {
       t.classList.toggle('is-active', t === tab);
       t.setAttribute('aria-selected', t === tab);
@@ -436,7 +494,9 @@ function tick() {
   }
   stage.updateMatrixWorld();
   updateHotspots();
-  renderer.render(scene, camera);
+  applyNight();
+  if (composer && night.v > 0.001) composer.render();
+  else renderer.render(scene, camera);
 }
 
 // ---------- boot ----------
@@ -457,6 +517,7 @@ async function boot() {
   await preloader.done();
   gsap.from('.sr-dock', { autoAlpha: 0, y: 30, duration: 1.1, ease: 'expo.out' });
   gsap.from(['.sr-specs', '.sr-hint', '.nav'], { autoAlpha: 0, duration: 1.2, delay: 0.3 });
+  if (new URLSearchParams(location.search).get('mode') === 'night') setTimeout(() => setNight(true), 600);
   // warm the helmet in the background once the bike is up
   setTimeout(() => loadModel('helmet').catch(() => {}), 2500);
 }

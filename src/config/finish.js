@@ -146,7 +146,10 @@ export function setBlinkers(root, on) {
   });
   clearInterval(root.userData.blinkTimer);
   let lit = false;
-  const set = (v) => mats.forEach((m) => { m.emissiveIntensity = v; m.toneMapped = !v; });
+  const set = (v) => {
+    mats.forEach((m) => { m.emissiveIntensity = v; m.toneMapped = !v; });
+    root.userData.onBlink?.(v > 0);
+  };
   set(0);
   if (on) {
     // ~1.5 Hz, like a real indicator relay
