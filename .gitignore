@@ -6,3 +6,8 @@ dist
 # public/models/*.glb files are committed (see README to rebuild).
 models-src/raw/
 models-src/parts/
+# never commit secrets or local tooling caches
+.env
+.env.*
+*.pem
+__pycache__/
