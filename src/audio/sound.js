@@ -7,7 +7,7 @@
 //                  the landing page where the bike rides out of frame
 //   tick(lit)      indicator relay click (tick when the lamp lights, tock off)
 //   setNight(on)   crossfade the studio bed to a night bed (wind, crickets)
-//   setRoad(on)    swap the studio pad for an outdoor bed (wind, birds at dusk)
+//   setRoad(on)    swap the studio pad for a faint street bed (distant city hum)
 //   engine         the live engine for Road mode: an AudioWorklet that follows
 //                  rpm, throttle, ignition and the starter in real time
 //
@@ -34,7 +34,6 @@ let lastWhoosh = 0;
 let noiseBuf = null;
 let engineBuf = null;
 let cricketTimer = 0;
-let birdTimer = 0;
 let roadOn = false;
 
 const now = () => ctx.currentTime;
@@ -225,57 +224,20 @@ function startBeds() {
     }
   }, 150);
 
-  // outdoor (Road mode): a breeze over the pass, and at dusk a few birds
+  // outdoor (Road mode): a quiet street at night. Only a faint low hum of
+  // the distant city, so the engine is what you hear
   const outdoor = gain(0, null);
-  send(outdoor, 1, 0.3);
-  const breeze = noiseSource(true);
-  const breezeF = filter('lowpass', 520, 0.4);
-  const breezeG = ctx.createGain();
-  breezeG.gain.value = 0.7;
-  breeze.connect(breezeF).connect(breezeG).connect(outdoor);
-  breeze.start(0, 0.4);
-  const sway = ctx.createOscillator();
-  sway.frequency.value = 0.05;
-  const swayD = ctx.createGain();
-  swayD.gain.value = 0.3;
-  sway.connect(swayD).connect(breezeG.gain);
-  const swayF = ctx.createGain();
-  swayF.gain.value = 180;
-  sway.connect(swayF).connect(breezeF.frequency);
-  sway.start();
-  const birds = gain(1, null);
-  send(birds, 0.6, 0.8); // distant: more room than direct sound
-  let nextBird = 0;
-  birdTimer = setInterval(() => {
-    if (!roadOn || nightOn) return;
-    const t0 = now();
-    if (t0 < nextBird) return;
-    // a short phrase of two to four falling or rising chirps
-    const p = ctx.createStereoPanner();
-    p.pan.value = Math.random() * 1.6 - 0.8;
-    p.connect(birds);
-    const base = 2600 + Math.random() * 1600;
-    const up = Math.random() < 0.5;
-    let t = t0 + 0.05;
-    const count = 2 + Math.floor(Math.random() * 3);
-    for (let i = 0; i < count; i++) {
-      const o = ctx.createOscillator();
-      const g = ctx.createGain();
-      g.gain.value = 0;
-      o.connect(g).connect(p);
-      const len = 0.06 + Math.random() * 0.05;
-      const f0 = base * (up ? 0.8 : 1.25), f1 = base * (up ? 1.25 : 0.8);
-      o.frequency.setValueAtTime(f0, t);
-      o.frequency.exponentialRampToValueAtTime(f1, t + len);
-      g.gain.setValueAtTime(0, t);
-      g.gain.linearRampToValueAtTime(0.022, t + len * 0.25);
-      g.gain.linearRampToValueAtTime(0, t + len);
-      o.start(t);
-      o.stop(t + len + 0.02);
-      t += len + 0.05 + Math.random() * 0.06;
-    }
-    nextBird = t + 2.5 + Math.random() * 5;
-  }, 250);
+  send(outdoor, 1, 0.2);
+  const hum = noiseSource(true);
+  const humF = filter('lowpass', 180, 0.5);
+  hum.connect(humF).connect(outdoor);
+  hum.start(0, 0.4);
+  const drift = ctx.createOscillator();
+  drift.frequency.value = 0.03;
+  const driftD = ctx.createGain();
+  driftD.gain.value = 60;
+  drift.connect(driftD).connect(humF.frequency);
+  drift.start();
 
   bed = { studio, night, outdoor };
   fadeBeds(3);
@@ -286,8 +248,8 @@ function fadeBeds(seconds) {
   const t = now();
   const levels = [
     [bed.studio, roadOn ? 0 : nightOn ? 0.008 : 0.045],
-    [bed.night, nightOn ? (roadOn ? 0.16 : 0.2) : 0],
-    [bed.outdoor, roadOn ? (nightOn ? 0.05 : 0.14) : 0],
+    [bed.night, nightOn ? (roadOn ? 0.035 : 0.2) : 0],
+    [bed.outdoor, roadOn ? 0.03 : 0],
   ];
   for (const [g, v] of levels) {
     g.gain.cancelScheduledValues(t);
@@ -604,7 +566,7 @@ export function initSound(btn) {
     if (document.hidden) ctx.suspend();
     else ctx.resume().then(render);
   });
-  addEventListener('pagehide', () => { clearInterval(cricketTimer); clearInterval(birdTimer); });
+  addEventListener('pagehide', () => { clearInterval(cricketTimer); });
 }
 
 // development only: lets the browser console measure levels

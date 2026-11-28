@@ -42,8 +42,8 @@ rendered product images.
 - Working hazard lights, with the click of the indicator relay
 - **Night mode:** studio lights down, a real headlight beam with shadows,
   tail light and blinkers that light only what they face, and bloom
-- **Road mode** (`?scene=road`): the bike parked on a procedural mountain
-  pass at dusk, with handlebar switchgear (start/stop, a hold-to-twist
+- **Road mode** (`?scene=road`): the bike on its side stand at the kerb of
+  a city street, under a street lamp, with handlebar switchgear (start/stop, a hold-to-twist
   throttle, low/high beam, left/right indicators, hazards), a tachometer,
   a live engine that revs to an 11,500 rpm limiter, and exhaust smoke
 
@@ -53,7 +53,8 @@ rendered product images.
   inline-four rev that pans away as the bike rides off
 - In Road mode, a live engine on the audio thread: starter motor, a high
   cold-start idle that settles as it warms, the supercharger whistle, the
-  limiter's stutter and pops, and a chirp when the throttle snaps shut
+  limiter's stutter and pops, and a chirp when the throttle snaps shut;
+  the street around it stays almost silent, so the engine leads
 - Night ambience of wind and crickets, and a mute toggle in the navigation
   that is remembered per visitor
 

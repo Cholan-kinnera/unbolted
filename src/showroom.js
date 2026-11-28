@@ -35,7 +35,11 @@ const HELMET_SCALE = 2.6;
 const HOME = {
   bike: { pos: [-3.4, 1.35, 3.6], target: [0, 0.55, 0] },
   helmet: { pos: [-2.4, 1.3, 2.9], target: [0, 0.62, 0] },
-  road: { pos: [-4.3, 1.05, 3.5], target: [0, 0.6, 0] }, // low three-quarter, the valley and sun behind
+  // low three-quarter, under the street lamp; further back on a narrow
+  // screen, so the bike clears the switchgear at the sides
+  road: innerWidth < 768
+    ? { pos: [-8.2, 1.6, 7.3], target: [0.25, 1.0, -0.3] }
+    : { pos: [-6.0, 1.45, 5.2], target: [-0.2, 1.15, -0.3] },
 };
 
 const HOTSPOTS = {
@@ -126,7 +130,7 @@ controls.addEventListener('start', () => {
 });
 controls.addEventListener('end', () => {
   clearTimeout(resumeTimer);
-  if (spinOn && !focused) resumeTimer = setTimeout(() => (controls.autoRotate = true), 3500);
+  if (spinOn && !focused && !roadOn) resumeTimer = setTimeout(() => (controls.autoRotate = !roadOn), 3500);
 });
 
 // ---------- models ----------
@@ -181,8 +185,8 @@ function setCamera(kind, { instant = false } = {}) {
   const dur = instant ? 0 : 1.4;
   gsap.to(camera.position, { x: h.pos[0], y: h.pos[1], z: h.pos[2], duration: dur, ease: 'power3.inOut', overwrite: 'auto' });
   gsap.to(controls.target, { x: h.target[0], y: h.target[1], z: h.target[2], duration: dur, ease: 'power3.inOut' });
-  controls.minDistance = kind === 'bike' ? 2.2 : 1.3;
-  controls.maxDistance = kind === 'bike' ? 7.5 : 4.5;
+  controls.minDistance = { bike: 2.2, road: 2.4, helmet: 1.3 }[kind];
+  controls.maxDistance = { bike: 7.5, road: 10, helmet: 4.5 }[kind];
 }
 
 async function show(kind) {
@@ -345,7 +349,7 @@ function closeInfo(returnHome = false) {
   for (const o of hotspots) o.el.classList.remove('is-active');
   gsap.to(info, { autoAlpha: 0, y: 10, duration: 0.3, onComplete: () => (info.hidden = true) });
   if (returnHome) setCamera(current);
-  if (spinOn) resumeTimer = setTimeout(() => (controls.autoRotate = true), 1600);
+  if (spinOn && !roadOn) resumeTimer = setTimeout(() => (controls.autoRotate = !roadOn), 1600);
 }
 document.getElementById('sr-info-close').addEventListener('click', () => closeInfo(true));
 window.addEventListener('keydown', (e) => e.key === 'Escape' && closeInfo(true));
@@ -448,7 +452,7 @@ function applyNight(rideOut) {
   } else {
     models.bike?.rig?.update(current === 'bike' ? n : 0);
   }
-  if (bloom) bloom.strength = n * 0.45;
+  if (bloom) bloom.strength = roadOn ? Math.max(road.bloom, n * 0.45) : n * 0.45;
 }
 
 function setBlink(mode) {
@@ -462,7 +466,7 @@ lightsBtn.addEventListener('click', () => setBlink(blinkMode === 'hazard' ? 'off
 document.getElementById('tool-reset').addEventListener('click', () => {
   closeInfo();
   setExplode(false);
-  setCamera(current);
+  setCamera(roadOn ? 'road' : current);
 });
 const fullBtn = document.getElementById('tool-full');
 if (!document.fullscreenEnabled) fullBtn.hidden = true;
@@ -504,6 +508,8 @@ let road = null;
 let ride = null;
 let smoke = null;
 let exhaustExit = null;
+let sideStand = null;
+const LEAN = 0.11; // radians: how far the bike leans onto its side stand
 const smokeDir = new THREE.Vector3(1, 0.22, -0.05).normalize();
 const smokeAt = new THREE.Vector3();
 let lastRev = 0;
@@ -523,7 +529,7 @@ const rideSound = {
 };
 
 async function loadRoad() {
-  const [{ createRoad }, { createSmoke, findExhaustExit }, { createRide }] = await Promise.all([
+  const [{ createRoad, createSideStand }, { createSmoke, findExhaustExit }, { createRide }] = await Promise.all([
     import('./scene/road.js'),
     import('./scene/smoke.js'),
     import('./ride/ride.js'),
@@ -531,6 +537,9 @@ async function loadRoad() {
   ]);
   road = createRoad(renderer, { mobile: isMobile });
   scene.add(road.group);
+  sideStand = createSideStand(LEAN);
+  sideStand.visible = false;
+  models.bike.holder.add(sideStand);
   smoke = createSmoke({ count: isMobile ? 24 : 60, reduced: reducedMotion });
   smoke.setViewport(renderer.domElement.height, camera.fov);
   addEventListener('resize', () => smoke.setViewport(renderer.domElement.height, camera.fov));
@@ -560,6 +569,7 @@ async function setRoad(on) {
   roadBtn.setAttribute('aria-pressed', on);
   try {
     if (on) engine.load(); // a click is a gesture: the audio can start now
+    if (on) ensureComposer();
     const loading = on && !road ? loadRoad() : null;
     await fadeTo(1, 0.35);
     await loading;
@@ -567,7 +577,10 @@ async function setRoad(on) {
     document.body.classList.toggle('sr-road', on);
     podium.visible = !on;
     road.group.visible = on;
+    sideStand.visible = on;
     env.ground.visible = !on;
+    // the street lamp casts the shadows on the road; the dim sky fill doesn't
+    env.key.castShadow = on ? false : keyShadow;
     scene.fog = on ? road.fog : null;
     camera.near = on ? 0.08 : 0.05;
     camera.far = on ? 600 : 50;
@@ -577,8 +590,10 @@ async function setRoad(on) {
     if (explode.v > 0) setExplode(false, true);
     if (!on && (blinkMode === 'left' || blinkMode === 'right')) setBlink('off');
     controls.autoRotate = on ? false : spinOn;
-    controls.maxPolarAngle = on ? Math.PI / 2 - 0.12 : Math.PI / 2 - 0.04;
+    controls.maxPolarAngle = on ? Math.PI / 2 - 0.02 : Math.PI / 2 - 0.04; // the road target sits at 1.15 m, so level is still above ground
     const h = on ? HOME.road : HOME.bike;
+    gsap.killTweensOf(camera.position); // the studio's intro move would undo this view
+    gsap.killTweensOf(controls.target);
     camera.position.set(...h.pos);
     controls.target.set(...h.target);
     controls.minDistance = on ? 2.4 : 2.2;
@@ -598,6 +613,7 @@ roadBtn.addEventListener('click', () => setRoad(!roadOn));
 // Road mode is the heaviest view: if frames run long for a couple of
 // seconds, step quality down (pixel ratio, then shadows).
 let slowFrames = 0;
+const keyShadow = env.key.castShadow;
 let quality = 0;
 function watchFrame(dt) {
   if (!roadOn || quality >= 2) return;
@@ -611,7 +627,7 @@ function watchFrame(dt) {
     composer?.setPixelRatio(pr);
     smoke.setViewport(renderer.domElement.height, camera.fov);
   } else {
-    env.key.castShadow = false;
+    road.setShadows(false);
   }
   if (import.meta.env.DEV) console.info('[road] quality step', quality);
 }
@@ -666,7 +682,7 @@ function tick() {
   if (roadOn && m) {
     rideOut = ride.update(dt);
     // the engine rocks the bike on a blip and buzzes it at idle
-    m.holder.rotation.x = rideOut.roll;
+    m.holder.rotation.x = LEAN + rideOut.roll; // parked on its side stand
     m.root.position.y += (Math.random() - 0.5) * rideOut.shake;
     smokeAt.copy(exhaustExit);
     m.root.localToWorld(smokeAt);
@@ -683,7 +699,7 @@ function tick() {
   stage.updateMatrixWorld();
   if (!roadOn) updateHotspots();
   applyNight(rideOut);
-  if (composer && night.v > 0.001) composer.render();
+  if (composer && (night.v > 0.001 || roadOn)) composer.render();
   else renderer.render(scene, camera);
 }
 

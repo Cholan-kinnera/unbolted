@@ -157,12 +157,18 @@ scene and puts switchgear on screen. Its code is loaded with dynamic
 `import()` the first time it is opened, so the normal showroom doesn't pay
 for it.
 
-- **Scene** (`src/scene/road.js`): all procedural. The terrain is a
-  value-noise fractal sum (a rock wall on the near side, a valley and
-  ridges beyond), flat shaded with vertex colours. The road is a strip with
-  a canvas asphalt texture; the guardrail is instanced posts and a W-beam
-  ribbon. The sky is a gradient shader drawn at the far plane, with a star
-  field and scene fog that fade from dusk to night with the Night button.
+- **Scene** (`src/scene/road.js`): a city street in the evening, all
+  procedural. Asphalt and paving slabs are canvas textures (the asphalt
+  has a roughness map, so the lamp leaves a soft sheen); kerbs, low walls
+  and rows of buildings with lit windows, merged into one mesh with one
+  emissive window texture. The street lamp over the bike is the only real
+  light: a shadow-casting `SpotLight`, a glowing lens and an additive shaft
+  of light. The other lamps down the street are glowing heads and additive
+  pools on the road, so they cost almost nothing. The studio's key and rim
+  lights turn dim and cool, and bloom stays on, so the lamps glow in the
+  evening too. Night mode darkens the sky, fog and fill.
+- **Side stand:** the bike leans 0.11 rad onto a procedural stand, sized
+  so its foot meets the road at that lean.
 - **Engine model** (`src/ride/ride.js`): one state object. Press start and
   the starter cranks the engine for 0.85 s, it catches with a puff of
   smoke and flares, then idles. A cold engine idles at about 1,900 rpm and
@@ -182,7 +188,7 @@ for it.
   exhaust part's rear-most vertices). Puffs on start and on hard blips, a
   trickle at idle, more white vapour while the engine is cold.
 - **Adaptive quality:** if frames take over 22 ms for about two seconds,
-  Road mode drops the pixel ratio to 1, then turns off the sun's shadow.
+  Road mode drops the pixel ratio to 1, then turns off the lamp's shadow.
 
 ## Sound
 
@@ -199,7 +205,7 @@ security policy to allow.
 | Night ambience | night mode | wind (band-passed noise with slow gusts) and two warbling crickets, scheduled as groups of three or four chirps |
 | Live engine | Road mode | an `AudioWorkletProcessor` (`src/audio/engine-worklet.js`) running the same exhaust-pulse model continuously from `rpm`, `throttle`, `fire`, `starter` and `cold` parameters: starter-motor whine while cranking, uneven firing when cold, a supercharger whistle that climbs with load, compression pulses and pops when the limiter cuts |
 | Supercharger chirp | Road mode, throttle snapped shut from high revs | a falling 3.9 → 1.5 kHz tone with a rush of band-passed air |
-| Outdoor ambience | Road mode at dusk | a breeze and synthesised birdsong |
+| Street ambience | Road mode | only a faint low hum of the distant city (low-passed noise with a slow drift), and quiet crickets at night, so the engine is what you hear |
 
 Everything passes through a shared room reverb (a synthetic 1.8 s impulse),
 a gentle compressor and a high-shelf cut, so the effects sit in one space.
