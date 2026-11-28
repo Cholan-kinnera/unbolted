@@ -14,8 +14,6 @@ A cinematic, scroll-driven launch site for the **Unbolted H1**, a fictional supe
 
 **Stack:** Vite and vanilla JS, Three.js, GSAP with ScrollTrigger, and Lenis. The images are rendered in Blender from the same models.
 
-> Unbolted H1 and MX-1 are fictional concept products, made as a design showcase. Their specifications and prices are illustrative, and the project isn't affiliated with any manufacturer. See [Credits and licences](#credits-and-licences).
-
 ## Setup
 
 ```bash
@@ -150,9 +148,8 @@ places it is published from:
 
 ## Credits and licences
 
-- **Motorcycle model:** adapted from ["Kawasaki Ninja H2 [free]"](https://sketchfab.com/3d-models/kawasaki-ninja-h2-free-0ab38d6e39664b25bfaf9f5c3e0c767c) by Anshuman Dutta, licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). It has been split into parts, and its materials and paint are changed. The attribution is in the site footer and must stay there.
-- **Helmet model:** ["Axor MX Carbon Helmet"](https://sketchfab.com/3d-models/axor-mx-carbon-helmet-0a2432f2c1ec419e84e39678cfa4fcb8) by PEKUKEY, under the Sketchfab Standard licence.
-- **Trademarks:** these licences cover the 3D models only, not trademarks. So the build removes the original makers' branding and replaces it with Unbolted's:
+- **Third-party 3D models** are credited on the site's `/credits` page (`public/credits.html`, linked from the footer) and listed in `LICENSE`. The motorcycle model is used under CC BY 4.0, which requires a visible credit, so keep that page and its footer link.
+- **Trademarks:** the model licences don't cover trademarks, so the build removes the original makers' branding and replaces it with Unbolted's:
   - **Bike** (`scripts/blender/build_parts.py`): the raised tank and tail lettering and the nose emblem are deleted (`BADGE_RULES`). Only a small Unbolted wordmark is projected onto the tail (`DECALS`; the texture is in `models-src/decals/`); the tank and nose stay clean.
   - **Helmet** (`scripts/blender/helmet_debrand.py`): the logo and certification sticker are painted out of the textures, and a small wordmark goes on the back of the shell.
   - **To rebuild after changing these:** run `npm run models:parts`, then `./scripts/optimize.sh`, then `./scripts/render-cards.sh`.
@@ -166,3 +163,7 @@ Proprietary. Copyright (c) 2026 Cholan Abhaynadh Kinnera. All rights reserved.
 The code, design, renders and brand are not open source: no permission is
 granted to copy, modify, distribute or use them without written consent (see
 `LICENSE`). Third-party 3D models stay under their own licences, listed above.
+
+---
+
+*Unbolted H1 and MX-1 are fictional concept products, made as a design showcase. Unbolted is not a real company: the specifications and prices are illustrative, nothing is for sale, and the project isn't affiliated with any manufacturer.*
