@@ -154,19 +154,13 @@ with a strict Content Security Policy, HSTS, framing protection and a
 locked-down Permissions-Policy. All fonts, decoders and assets are
 self-hosted. Details in [docs/operations.md](docs/operations.md#security).
 
-## Credits
-
-Third-party 3D models are credited on the site's
-[credits page](https://unbolted.vercel.app/credits) and in `LICENSE`. The
-motorcycle model is used under CC BY 4.0, which requires that credit to stay
-visible.
-
 ## Licence
 
 Proprietary. Copyright © 2026 Cholan Abhaynadh Kinnera. All rights
 reserved. The code, design, renders and brand are not open source; no
 permission is granted to copy, modify, distribute or use them without
-written consent. See [`LICENSE`](LICENSE).
+written consent. See [`LICENSE`](LICENSE), which also lists third-party
+asset licences.
 
 ---
 

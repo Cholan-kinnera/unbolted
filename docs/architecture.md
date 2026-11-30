@@ -6,7 +6,7 @@
 |---|---|---|
 | `/` | `index.html` → `src/main.js` | Scroll story: hero, teardown, detail fly-through, reassembly, helmet, editions, performance, feature cards, showroom teaser, reserve form, footer |
 | `/showroom` | `showroom.html` → `src/showroom.js` | 360° showroom: orbit, finishes, Unbolt, hotspots, specs, hazards, night mode, fullscreen |
-| `/credits` | `public/credits.html` | Third-party credits (required by the bike model's licence) |
+| `/credits` | `public/credits.html` | Asset licences |
 
 Both HTML pages are Vite entry points (`vite.config.js`). `/credits` is a
 static file.

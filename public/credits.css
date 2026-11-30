@@ -10,4 +10,6 @@ p { margin: 0; color: #c9c6be; }
 b { color: #f2f0ea; font-weight: 500; }
 a { color: #f2f0ea; text-underline-offset: 3px; text-decoration-color: rgba(242, 240, 234, 0.35); }
 a:hover { text-decoration-color: #37e27d; }
+.src { margin-top: 10px; font-size: 12px; color: #8d8b85; }
+.src a { color: #8d8b85; }
 .note { margin-top: 40px; font-size: 13px; color: #8d8b85; }
