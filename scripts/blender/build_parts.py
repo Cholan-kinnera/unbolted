@@ -1,5 +1,5 @@
 """
-Blender (headless) script: turns the raw Sketchfab GLBs into part-grouped GLBs.
+Blender (headless) script: turns the raw source GLBs into part-grouped GLBs.
 
 The raw H2 is split by *material*, not by part, and its node names are
 generic (Object_8 ... Object_100). This script:

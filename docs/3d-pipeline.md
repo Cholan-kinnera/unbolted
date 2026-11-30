@@ -5,7 +5,7 @@ part-separated files the website loads.
 
 ```mermaid
 flowchart LR
-  A[models-src/raw/*.glb<br/>raw Sketchfab exports] -->|npm run inspect| B[node and mesh report]
+  A[models-src/raw/*.glb<br/>raw source exports] -->|npm run inspect| B[node and mesh report]
   A -->|scripts/blender/build_parts.py<br/>Blender, headless| C[models-src/parts/*.glb<br/>PART_&lt;id&gt; objects]
   C -->|scripts/optimize.sh<br/>gltf-transform| D[public/models/*.glb<br/>Draco + WebP]
   C -->|scripts/blender/render_cards.py<br/>Cycles| E[public/images/*.webp]
